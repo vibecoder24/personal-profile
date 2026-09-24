@@ -1,6 +1,6 @@
 # Portfolio concept: "Assembled, not built"
 
-Status: draft for sign-off. No code until this is agreed.
+Status: agreed. Decisions: Build10x gets its own fold, Location Scout dropped, Foyr first as the origin, fold "You" stays fully toy (no photo).
 
 ## Thesis
 
@@ -27,11 +27,23 @@ Playful, toy-like. An original minifig built from primitives (no logos, no trade
 | 3 | Zermit / Kelly | A permit assembles from form parts: address card, eligibility card, documents, stamp. | Conversational agent that files residential building permits. |
 | 4 | Eonverse | A storyboard assembles from script pieces: scene, character, location, frame. | Script intelligence and storyboard generation for film. |
 | 5 | TripVault | An itinerary assembles from tickets, hotel, map pin, reminder. | One place for a group trip. Featured in Vibecode 30. |
-| 6 | You | The minifig assembles itself from parts: legs, torso, arms, head, hair. Bio beside it. | Foyr, RealtyAI, Cypress, ISB, Build10x. |
-| 7 | Skills | The full library laid out on a wall. Hover lifts a part and names it. Grouped by colour: 3D, Product, AI, Engineering. | One line. |
-| 8 | Contact | Minifig hops back to the desk. Screen shows the email. | Email, GitHub, LinkedIn, Build10x. |
+| 6 | Build10x | The consultancy as a product: an AI feature assembles from modules (spec, model, eval, UI) onto a client's existing app. RealtyAI and LLM Agent Eval appear as small side builds. | AI product practice. Domain knowledge in, shipped feature out. |
+| 7 | You | The minifig assembles itself from parts: legs, torso, arms, head, hair. Bio beside it. No photo. | Foyr, RealtyAI, Cypress, ISB, Build10x. |
+| 8 | Skills | The full library laid out on a wall. Hover lifts a part and names it. Grouped by colour: 3D, Product, AI, Engineering. | One line. |
+| 9 | Contact | Minifig hops back to the desk. Screen shows the email. | Email, GitHub, LinkedIn, Build10x. |
 
-Folds 3, 4 and 5 use the same mechanic with a different library, on purpose. By fold 4 the viewer already understands the method, which is the pitch.
+Folds 3 to 6 use the same mechanic with a different library, on purpose. By fold 4 the viewer already understands the method, which is the pitch.
+
+## Build plan
+
+Each step ends with screenshots for review before the next starts.
+
+1. **Minifig and desk.** The character (proportions, face, cursor tracking for head and hands), the console, the big screen, the name assembling from letters. Fold 1 complete on its own.
+2. **The hop.** Vertical fold system, the jump animation, the screen recede, snap sound with mute toggle, dot nav. Two placeholder folds to prove the rhythm.
+3. **Assembly engine.** One generic "library to placement" system: parts lift from a tray, fly to a slot, snap. Fold 2 (Foyr room) built on it, including the render lighting shift.
+4. **Project folds.** Zermit, Eonverse, TripVault, Build10x on the same engine with their own part sets and pop-out cards.
+5. **You, Skills, Contact.** Self-assembly, the library wall, the return to the desk.
+6. **Polish.** Phone layout, reduced motion, load time, copy pass.
 
 ## What each fold looks like
 
@@ -40,13 +52,6 @@ Fold 1: 3D fills the frame, text sits bottom-left. Fold 2 onward: 3D screen on t
 ## Assets
 
 None. Furniture, minifig, form parts, letters are all primitives and canvas textures. Loads instantly, no pipeline. If Foyr renders turn up later they can go on the screens as textures.
-
-## Open questions for you
-
-1. Do you want a Build10x fold (the consultancy as a product), or is it enough that it appears in the bio and contact?
-2. Any project I should drop or add? (RealtyAI, LLM Agent Eval, Location Scout are candidates.)
-3. Is the fold order right? Origin first says "3D is where I come from." Alternatively lead with the newest AI work and put Foyr last as the reveal.
-4. Do you have a real photo you want on the minifig's screen in fold 6, or keep it fully toy?
 
 ## Not doing
 
