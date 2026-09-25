@@ -1,8 +1,8 @@
 # Prakhar Goyal — portfolio
 
-A toy-like Three.js portfolio built on one idea: **assembled, not built**. Every fold starts empty and assembles itself from a library of parts while you watch. The concept, folds and build plan are in [CONCEPT.md](./CONCEPT.md).
+A quiet Three.js portfolio built on one idea: **assembled, not built**. Every fold starts empty and assembles itself from a library of parts while you watch. The concept, folds and build plan are in [CONCEPT.md](./CONCEPT.md).
 
-Status: **step 1 of 6**. Fold 1 (the desk) is a working prototype: the minifig at the console, the name assembling on the big screen from tiles in the tray, head and hands following the cursor, snap sounds behind a mute toggle.
+Status: **step 1 of 6**. Fold 1 (the desk) is a working prototype in the product-shot register: a desk with a CRT under soft studio light, the name typing itself onto the screen, mono labels in the corner, sound behind a toggle.
 
 ## Run it
 
@@ -17,20 +17,20 @@ Static files only. Deploys to Vercel, Netlify or GitHub Pages with no configurat
 
 ## Edit the content
 
-`src/content.js` holds every string and the palette. `profile.screenName` is what assembles on the screen; keep it to one word.
+`src/content.js` holds every string. `profile.screenLine` is what types itself onto the CRT.
 
 ## Structure
 
 ```
 src/
-  main.js        renderer, lights, camera, the fold-1 choreography
-  content.js     copy, fold list, toy palette
-  minifig.js     the figure: primitives only, printed face, blink, cursor look
-  desk.js        console, keyboard, dials, tray, stool, big screen
-  assembly.js    the assembly engine (tray → arc → snap) and letter tiles
-  audio.js       synthesised snap sound and the mute toggle
+  main.js        renderer, lights, camera, the fold-1 loop
+  content.js     copy and fold list
+  office.js      the desk: furniture, CRT with a typed screen, plant, chair
+  assembly.js    the assembly engine (tray → arc → snap), kept for later folds
+  audio.js       synthesised click and the sound toggle
   util.js        materials, rounded boxes, easing
-  styles.css     paper theme, header, dot nav, fold copy, phone rules
+  styles.css     grey studio gradient, mono slate labels, dot nav, phone rules
+  minifig.js     the earlier toy figure, unused; kept until the character decision
 ```
 
 ## Notes

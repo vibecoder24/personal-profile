@@ -4,9 +4,11 @@
 
 export const profile = {
   name: 'Prakhar Goyal',
-  // The letters that assemble on the big screen in fold 1. Keep it short.
-  screenName: 'PRAKHAR',
   role: 'Product · 3D · AI',
+  // The label under the name in the corner slate.
+  roleShort: 'Product · 3D · AI',
+  // What types itself onto the CRT in fold 1.
+  screenLine: 'assembled, not built.',
   location: 'Hyderabad, IN',
   line: 'I assemble products from proven parts. Ten years of browser 3D, now AI features that ship.',
   email: 'prakhar@buildtenx.ai',

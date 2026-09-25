@@ -8,7 +8,9 @@ Good products are assembled from a library of proven parts, not built from scrat
 
 ## Tone
 
-Playful, toy-like. An original minifig built from primitives (no logos, no trademarked shapes). Chunky forms, flat colours, soft shadows, a snap on every placement. Text is minimal: heading plus two or three sentences per fold, detail in pop-out cards.
+Revised after the fold-1 prototype: the toy look read as a gimmick. The register is now **quiet and product-shot**: real proportions, muted greys with one or two natural colours, soft studio light and long shadows, a single detailed object per fold, and small mono labels in black boxes for UI. Motion is restrained: things type, slide and settle rather than bounce.
+
+Open decision: whether a character returns. In this register a figure needs a proper model (a licensed low-poly glTF), not primitives. Until decided, the desk stands in for the person: chair pulled out, screen on, name typing itself.
 
 ## Interaction model
 
