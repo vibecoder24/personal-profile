@@ -4,23 +4,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Prakhar Goyal — Product · 3D · AI</title>
-    <meta name="description" content="Portfolio of Prakhar Goyal: a decade of browser-based 3D product, now building AI products that ship." />
-    <meta name="theme-color" content="#07090d" />
+    <meta name="description" content="Portfolio of Prakhar Goyal. Assembled, not built: a decade of browser 3D, now AI products that ship." />
+    <meta name="theme-color" content="#f4efe4" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='12' fill='%232f7cf6'/%3E%3Ctext x='32' y='44' font-family='Arial Rounded MT Bold, Arial, sans-serif' font-weight='700' font-size='34' text-anchor='middle' fill='%23fff'%3EP%3C/text%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
     <canvas id="gl"></canvas>
-    <div id="flash"></div>
-    <div id="loader"><span class="mono">booting scene</span><i></i></div>
-    <div id="hud" class="mono" aria-hidden="true"></div>
-    <nav id="nav" class="mono" aria-label="Sections"></nav>
-    <div id="overlay"></div>
+    <div id="loader"><i></i></div>
+
+    <header id="top">
+      <div class="brand">Prakhar Goyal</div>
+      <button id="sound" class="pill" type="button" aria-pressed="false" title="Sound">
+        <span class="dot"></span><span class="lbl">sound off</span>
+      </button>
+    </header>
+
+    <nav id="dots" aria-label="Sections"></nav>
+
+    <main id="overlay">
+      <section class="fold fold-desk" data-fold="desk">
+        <div class="copy">
+          <div class="kicker" id="role"></div>
+          <p id="line"></p>
+          <div class="hint"><span class="mouse"><i></i></span><span>scroll</span></div>
+        </div>
+      </section>
+    </main>
+
     <div id="scroller" aria-hidden="true"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

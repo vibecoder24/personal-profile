@@ -1,6 +1,8 @@
 # Prakhar Goyal — portfolio
 
-A scroll-driven Three.js portfolio. It opens on a low-poly character working at a desk whose monitor shows a live 3D scene. Scrolling stands the character up, dives the camera through the screen into that scene, and walks through the work: a corridor of project panels, a particle relief of a photo, a skills constellation, a career path, and a contact stage. One continuous camera, no page loads.
+A toy-like Three.js portfolio built on one idea: **assembled, not built**. Every fold starts empty and assembles itself from a library of parts while you watch. The concept, folds and build plan are in [CONCEPT.md](./CONCEPT.md).
+
+Status: **step 1 of 6**. Fold 1 (the desk) is a working prototype: the minifig at the console, the name assembling on the big screen from tiles in the tray, head and hands following the cursor, snap sounds behind a mute toggle.
 
 ## Run it
 
@@ -11,55 +13,29 @@ npm run build      # static output in dist/
 npm run preview    # serve dist/ on :4173
 ```
 
-Deploys anywhere that serves static files (Vercel, Netlify, GitHub Pages). No server, no environment variables.
+Static files only. Deploys to Vercel, Netlify or GitHub Pages with no configuration.
 
 ## Edit the content
 
-Everything you would want to change lives in one file: `src/content.js`.
+`src/content.js` holds every string and the palette. `profile.screenName` is what assembles on the screen; keep it to one word.
 
-| Export | What it drives |
-| --- | --- |
-| `profile` | Name, role line, intro, links, photo path |
-| `about` | Heading, paragraphs, the six fast-fact tiles |
-| `projects` | The corridor panels and the card text, in order |
-| `skills` | The four orbits and their nodes |
-| `timeline` | The path markers and the bottom strip |
-| `contact` | Closing copy and email |
-| `sections` | Where each section starts and ends on the scroll axis |
-
-Anything in `[square brackets]` is a placeholder for a value I could not verify publicly (years for the earlier roles, a RealtyAI detail). Replace it in place.
-
-### Your face in particles
-
-Drop a square, front-facing photo at `public/me.jpg` (a plain background helps). The About section samples it into a point cloud where brightness drives depth and colour. Until the file exists a generated placeholder head is used.
-
-### Project shapes
-
-Each project has a `shape` that picks the floating object above its panel: `room`, `stack`, `film`, `map`, `graph`, `pin`. Add new ones in `shapeFor()` in `src/world/Inner.js`.
-
-## How it is built
+## Structure
 
 ```
 src/
-  main.js           renderer, both worlds, camera choreography, the dive seam
-  content.js        all copy
-  scroll.js         smoothed scroll → t ∈ [0,1], section helpers, easing
-  Character.js      procedural low-poly humanoid: sit / stand / walk / wave / dissolve
-  util.js           label sprites, materials, the shader grid floor
-  world/Desk.js     the opening room; the monitor is a render-target plane
-  world/Inner.js    corridor, skills orbits, timeline path, contact stage
-  world/Face.js     photo → particle relief with assemble/scatter
-  ui/overlay.js     fixed HTML per section, HUD, side nav
-  styles.css        theme tokens, layout, mobile rules
+  main.js        renderer, lights, camera, the fold-1 choreography
+  content.js     copy, fold list, toy palette
+  minifig.js     the figure: primitives only, printed face, blink, cursor look
+  desk.js        console, keyboard, dials, tray, stool, big screen
+  assembly.js    the assembly engine (tray → arc → snap) and letter tiles
+  audio.js       synthesised snap sound and the mute toggle
+  util.js        materials, rounded boxes, easing
+  styles.css     paper theme, header, dot nav, fold copy, phone rules
 ```
 
-Notes on the tricky bits:
+## Notes
 
-- **The dive.** While at the desk, the inner world is rendered every frame into a render target that textures the monitor. Both cameras share a vertical field of view. The dive dollies the main camera to the exact distance where the monitor fills the viewport, then the loop switches to rendering the inner world directly from the same pose. A brief white flash covers the cut.
-- **Character continuity.** There are two instances of the same character class, one per world. The desk one stands, steps onto the desk and leaps into the glass, bursting into particles. The inner one materialises from particles at the corridor start, walks ahead of the camera (its walk cycle is driven by scroll velocity), dissolves into the particle face, and reappears to walk the timeline and wave at the end.
-- **No assets.** Furniture, character, labels and icons are all primitives and canvas textures, so first paint is fast and nothing needs a loader.
-- **Performance.** Pixel ratio is capped at 2 (1.5 on phones), the render target is smaller on phones, and the particle counts are fixed. Reduced-motion users get instant scroll positioning instead of smoothing.
-
-## Stack
-
-Three.js 0.186, Vite 8, vanilla JavaScript. Fonts from Google Fonts (Syne, IBM Plex Mono, Inter).
+- No assets are loaded. Everything is primitives and canvas textures, so first paint is immediate.
+- The assembly engine is generic on purpose: later folds reuse it for furniture, documents and modules.
+- Reduced-motion users see the finished state straight away.
+- Sound is synthesised with WebAudio and only starts after the toggle is pressed, which satisfies browser autoplay rules.

@@ -1,14 +1,14 @@
-// Entry point. Owns the renderer, both worlds, both characters, the camera
-// choreography, and the seam where the desk's screen becomes the viewport.
+// Fold 1 prototype: the minifig at the console, the name assembling on the
+// big screen from tiles in the tray, head and hands following the cursor.
 
 import * as THREE from 'three';
-import { Desk, MONITOR } from './world/Desk.js';
-import { Inner, L } from './world/Inner.js';
-import { Character } from './Character.js';
-import { Overlay } from './ui/overlay.js';
-import { profile } from './content.js';
-import { scroll, updateScroll, within, range, lerp, smooth, easeInOutCubic, easeOutCubic, easeOutBack } from './scroll.js';
-import { COLORS } from './util.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { profile, folds, palette } from './content.js';
+import { Minifig } from './minifig.js';
+import { Desk, SCREEN } from './desk.js';
+import { Assembly, letterTile } from './assembly.js';
+import { initSoundToggle } from './audio.js';
+import { damp, clamp, lerp } from './util.js';
 
 // ----------------------------------------------------------------- renderer
 const canvas = document.getElementById('gl');
@@ -17,282 +17,178 @@ const isMobile = innerWidth < 820;
 renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.VSMShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
+renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-const FOV = 46;
-const camera = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight, 0.05, 200);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(palette.paper);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
 
-// The screen shows the inner world rendered from a second camera whose
-// vertical FOV equals the main one, so the dive is a straight cut.
-const RT_H = isMobile ? 512 : 800;
-const rt = new THREE.WebGLRenderTarget(Math.round(RT_H * (MONITOR.w / MONITOR.h)), RT_H, { samples: isMobile ? 0 : 4 });
-rt.texture.colorSpace = THREE.SRGBColorSpace;
-const screenCam = new THREE.PerspectiveCamera(FOV, MONITOR.w / MONITOR.h, 0.05, 200);
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 60);
+const CAM = { pos: new THREE.Vector3(4.3, 2.9, 4.2), look: new THREE.Vector3(0.25, 1.3, -0.6) };
+const CAM_MOBILE = { pos: new THREE.Vector3(3.6, 3.4, 8.2), look: new THREE.Vector3(0.3, 1.0, -0.6) };
 
-// ----------------------------------------------------------------- worlds
-const desk = new Desk(renderer);
-desk.setScreenTexture(rt.texture);
-const inner = new Inner(profile.photo);
+// ----------------------------------------------------------------- lights
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfbf, 0.9));
+const sun = new THREE.DirectionalLight(0xfff4e0, 2.2);
+sun.position.set(3.5, 6, 2.5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = sun.shadow.camera.bottom = -4;
+sun.shadow.camera.right = sun.shadow.camera.top = 4;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 16;
+sun.shadow.radius = 6;
+sun.shadow.blurSamples = 12;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xcfe0ff, 0.6);
+fill.position.set(-4, 3, 3);
+scene.add(fill);
 
-const deskChar = new Character();
-deskChar.group.position.set(0, 0, 0.25);
-deskChar.group.rotation.y = Math.PI;         // face the monitor (-z)
-desk.scene.add(deskChar.group);
+// ----------------------------------------------------------------- world
+const desk = new Desk();
+scene.add(desk.group);
 
-const innerChar = new Character();
-innerChar.group.rotation.y = Math.PI;
-inner.scene.add(innerChar.group);
+const fig = new Minifig();
+fig.group.position.set(0, 0.03, 0.25);
+fig.group.rotation.y = Math.PI;          // faces the screen (-z)
+scene.add(fig.group);
 
-const overlay = new Overlay();
+// The name: tiles start in the tray, land in a row on the screen.
+const letters = [...profile.screenName];
+const tile = 0.3, gap = 0.06;
+const rowW = letters.length * tile + (letters.length - 1) * gap;
+desk.group.updateMatrixWorld(true);
+const parts = letters.map((ch, i) => {
+  const mesh = letterTile(ch, palette.tiles[i % palette.tiles.length], tile);
+  // tray positions: two staggered rows, slightly jumbled
+  const col = i % 4, row = Math.floor(i / 4);
+  const from = new THREE.Vector3(desk.tray.position.x - 0.32 + col * 0.21, desk.tray.position.y + 0.17, desk.tray.position.z - 0.08 + row * 0.16);
+  const fromRot = new THREE.Euler(-Math.PI / 2 + 0.15, (Math.random() - 0.5) * 0.5, 0);
+  // slot positions: on the screen face, in screen-local space converted to world
+  const local = new THREE.Vector3(-rowW / 2 + tile / 2 + i * (tile + gap), 0.3, tile * 0.15 + 0.01);
+  const to = desk.screen.localToWorld(local.clone());
+  const toRot = new THREE.Euler(SCREEN.tilt, 0, 0);
+  return { mesh, from, to, fromRot, toRot };
+});
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const assembly = new Assembly(scene, parts, { delay: 1.1, step: 0.34, duration: 0.64, arc: 0.5 });
+if (reduced) assembly.finish();
+
+// a small caption under the name once it lands
+const caption = captionPlane(profile.role.toUpperCase());
+caption.position.set(0, -0.02, 0.012);   // flat on the screen face, just above it
+caption.material.opacity = 0;
+desk.screen.add(caption);
+
+// ----------------------------------------------------------------- ui
+document.getElementById('role').textContent = `${profile.role} · ${profile.location}`;
+document.getElementById('line').textContent = profile.line;
+initSoundToggle(document.getElementById('sound'));
+const dots = document.getElementById('dots');
+folds.forEach((f, i) => {
+  const a = document.createElement('a');
+  a.href = `#${f.id}`;
+  a.innerHTML = `<span>${f.label}</span>`;
+  if (i === 0) a.classList.add('on');
+  a.addEventListener('click', (e) => e.preventDefault());
+  dots.appendChild(a);
+});
 
 // ----------------------------------------------------------------- input
-const mouse = new THREE.Vector2();
-const mouseTarget = new THREE.Vector2();
-addEventListener('pointermove', (e) => { mouseTarget.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); }, { passive: true });
+const pointer = new THREE.Vector2(0, 0);
+const target = new THREE.Vector2(0, 0);
+addEventListener('pointermove', (e) => target.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
+addEventListener('pointerleave', () => target.set(0, 0));
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 });
 
-// ----------------------------------------------------------------- camera choreography
-// Distance at which the monitor exactly fills the viewport height (or width on
-// very wide viewports), so the RT and the direct render line up at the seam.
-function seamDistance() {
-  const vf = THREE.MathUtils.degToRad(FOV);
-  const dh = (MONITOR.h / 2) / Math.tan(vf / 2);
-  const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
-  const dw = (MONITOR.w / 2) / Math.tan(hf / 2);
-  return Math.min(dh, dw) * 0.985;
-}
-
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const corridorCamStart = { pos: V(0.2, 1.7, 3.4), look: V(0.9, 1.3, -2) };
-const corridorCamEnd = { pos: V(0.2, 1.7, L.corridorEnd - 2.2), look: V(0.9, 1.3, L.corridorEnd - 7.6) };
-const faceCam = { pos: V(0, 1.9, L.faceZ + 4.8), look: V(0.9, 1.9, L.faceZ) };
-const skillsCam = { pos: V(0.4, 2.6, L.skillsZ + 9.0), look: V(1.2, 3.0, L.skillsZ) };
-const CHAR_X = 0.55;                     // where the inner character walks in the corridor
-const timelineSpan = Math.max(6, (inner.milestones.length - 1) * 2.2);
-
-const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
-const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
-
-function mix(out, a, b, k) { return out.copy(a).lerp(b, k); }
-
-/** Fills camPos/camLook for the desk world (t < 0.2). */
-function deskCamera(t) {
-  if (t < 0.1) {
-    const p = easeInOutCubic(within('hero', t));
-    mix(camPos, V(2.8, 1.85, 3.0), V(2.3, 1.7, 1.8), p);
-    mix(camLook, V(0, 1.05, -0.2), V(0, 1.1, -0.4), p);
-  } else {
-    const p = within('dive', t);
-    // 0..0.45 swing high over the character's shoulder; 0.45..1 push into the screen
-    const a = easeInOutCubic(range(p, 0, 0.45));
-    const b = easeInOutCubic(range(p, 0.45, 1));
-    const seam = MONITOR.pos.clone().add(V(0, 0, seamDistance()));
-    mix(tmpA, V(2.3, 1.7, 1.8), V(1.1, 2.15, 1.35), a);
-    mix(camPos, tmpA, seam, b);
-    mix(tmpB, V(0, 1.1, -0.4), V(0, 1.25, -0.55), a);
-    mix(camLook, tmpB, MONITOR.pos, b);
-  }
-}
-
-/** Fills camPos/camLook for the inner world (t >= 0.2). */
-function innerCamera(t) {
-  if (t < 0.56) {
-    const p = within('projects', t);
-    mix(camPos, corridorCamStart.pos, corridorCamEnd.pos, p);
-    mix(camLook, corridorCamStart.look, corridorCamEnd.look, p);
-  } else if (t < 0.7) {
-    const p = easeInOutCubic(within('about', t));
-    mix(camPos, corridorCamEnd.pos, faceCam.pos, p);
-    mix(camLook, corridorCamEnd.look, faceCam.look, p);
-  } else if (t < 0.82) {
-    const p = within('skills', t);
-    const e = easeInOutCubic(range(p, 0, 0.4));
-    mix(camPos, faceCam.pos, skillsCam.pos, e);
-    mix(camLook, faceCam.look, skillsCam.look, e);
-    // slow orbit while the section holds
-    const o = range(p, 0.4, 1) * Math.PI * 0.3;
-    camPos.x += Math.sin(o) * 2.6 * e;
-    camPos.z -= (1 - Math.cos(o)) * 1.4 * e;
-  } else if (t < 0.93) {
-    const p = within('timeline', t);
-    const e = easeInOutCubic(range(p, 0, 0.25));
-    const from = V(skillsCam.pos.x + Math.sin(Math.PI * 0.3) * 2.6, skillsCam.pos.y, skillsCam.pos.z - (1 - Math.cos(Math.PI * 0.3)) * 1.4);
-    mix(camPos, from, V(-timelineSpan / 2 + 1, 2.1, L.timelineZ + 5.6), e);
-    mix(camLook, skillsCam.look, V(-timelineSpan / 2 + 1, 2.1, L.timelineZ), e);
-    // pan along the path
-    const pan = easeInOutCubic(range(p, 0.25, 1)) * (timelineSpan - 2);
-    camPos.x += pan * e;
-    camLook.x += pan * e;
-  } else {
-    const p = easeInOutCubic(within('contact', t));
-    mix(camPos, V(timelineSpan / 2 - 1, 2.1, L.timelineZ + 5.6), V(-2.0, 1.7, L.contactZ + 5.0), p);
-    mix(camLook, V(timelineSpan / 2 - 1, 2.1, L.timelineZ), V(-1.6, 1.3, L.contactZ), p);
-  }
-}
-
-// ----------------------------------------------------------------- characters
-const walkPhase = { desk: 0, inner: 0 };
-
-function updateDeskCharacter(t, time) {
-  const c = deskChar;
-  c.visible = true;
-  if (t < 0.1) {
-    c.apply({ sit: 1, type: 1, breathe: time });
-    c.group.position.set(0, 0, 0.25);
-    c.group.rotation.y = Math.PI;
-    c.dissolve(0);
-    return;
-  }
-  const p = within('dive', t);
-  const stand = easeInOutCubic(range(p, 0, 0.3));           // rise from the chair
-  const step = easeInOutCubic(range(p, 0.3, 0.55));          // step onto the desk edge
-  const leap = range(p, 0.55, 0.9);                          // launch into the screen
-  c.apply({ sit: 1 - stand, walk: step > 0 && step < 1 ? 1 : 0, phase: step * Math.PI * 2, breathe: time });
-  // path: chair → desk front → screen
-  const y = lerp(0, 0.77, step) + Math.sin(leap * Math.PI) * 0.5 - leap * 0.2;
-  const z = lerp(0.25, -0.05, step) + lerp(0, MONITOR.pos.z - (-0.05), easeInOutCubic(leap));
-  c.group.position.set(0, y, z);
-  c.group.rotation.y = Math.PI;
-  c.group.rotation.x = -leap * 0.9;                          // pitch forward into the dive
-  const shrink = 1 - easeInOutCubic(leap) * 0.85;
-  c.group.scale.setScalar(shrink);
-  c.dissolve(range(p, 0.86, 0.98));                          // burst as they cross the glass
-}
-
-function updateInnerCharacter(t, time, dt) {
-  const c = innerChar;
-  c.group.rotation.x = 0;
-  c.group.scale.setScalar(1);
-  c.visible = t >= 0.19;
-  if (!c.visible) return;
-
-  if (t < 0.56) {
-    // materialise, then walk the corridor 3.4 units ahead of the camera
-    const p = within('projects', t);
-    const z = lerp(corridorCamStart.pos.z, corridorCamEnd.pos.z, p) - 5.2;
-    c.group.position.set(CHAR_X, 0, z);
-    c.group.rotation.y = Math.PI;
-    const moving = Math.min(1, Math.abs(scroll.velocity) * 14);
-    walkPhase.inner -= scroll.velocity * 0.54;
-    c.apply({ walk: moving, phase: walkPhase.inner, breathe: time });
-    c.dissolve(1 - easeOutCubic(range(t, 0.2, 0.24)));
-  } else if (t < 0.7) {
-    // walk into the chamber and dissolve into the face
-    const p = within('about', t);
-    const k = easeInOutCubic(range(p, 0, 0.35));
-    const z = lerp(corridorCamEnd.pos.z - 5.2, L.faceZ + 1.2, k);
-    c.group.position.set(lerp(CHAR_X, 1.5, k), 0, z);
-    c.group.rotation.y = Math.PI;
-    const moving = 1 - range(p, 0.3, 0.38);
-    walkPhase.inner += dt * 9 * moving;
-    c.apply({ walk: moving, phase: walkPhase.inner, breathe: time });
-    c.dissolve(range(p, 0.38, 0.62));
-    inner.face.assemble = easeOutCubic(range(p, 0.42, 0.85));
-    inner.face.opacity = 1;
-  } else if (t < 0.82) {
-    const p = within('skills', t);
-    c.visible = false;
-    inner.face.assemble = 1 - easeInOutCubic(range(p, 0, 0.35));
-    inner.face.opacity = 1 - range(p, 0.2, 0.45);
-    const k = easeOutBack(range(p, 0.05, 0.45));
-    inner.skillsRoot.scale.setScalar(Math.max(0.001, k));
-  } else if (t < 0.93) {
-    // reappear and walk the timeline
-    const p = within('timeline', t);
-    inner.skillsRoot.scale.setScalar(Math.max(0.001, 1 - easeInOutCubic(range(p, 0, 0.2))));
-    const walkP = easeInOutCubic(range(p, 0.25, 1));
-    const x = -timelineSpan / 2 + 2.4 + walkP * (timelineSpan - 2.2);   // leads the camera pan
-    c.group.position.set(x, 0, L.timelineZ - 1.2);
-    c.group.rotation.y = Math.PI / 2;                      // walking +x
-    const moving = Math.min(1, Math.abs(scroll.velocity) * 14) * (p > 0.25 ? 1 : 0);
-    walkPhase.inner += Math.abs(scroll.velocity) * 0.36 * (p > 0.25 ? 1 : 0);
-    c.apply({ walk: moving, phase: walkPhase.inner, breathe: time });
-    c.dissolve(1 - easeOutCubic(range(p, 0.12, 0.3)));
-  } else {
-    const p = within('contact', t);
-    inner.skillsRoot.scale.setScalar(0.001);
-    const walkP = easeInOutCubic(range(p, 0, 0.45));
-    const from = new THREE.Vector3(timelineSpan / 2 + 0.2, 0, L.timelineZ - 1.2);
-    const to = new THREE.Vector3(-0.4, 0.04, L.contactZ);
-    c.group.position.copy(from).lerp(to, walkP);
-    // face the direction of travel, then turn to the viewer and wave
-    const turn = easeInOutCubic(range(p, 0.45, 0.6));
-    c.group.rotation.y = lerp(Math.PI * 0.85, 0, turn);
-    const moving = walkP > 0 && walkP < 1 ? 1 : 0;
-    walkPhase.inner += dt * 9 * moving;
-    c.apply({ walk: moving, phase: walkPhase.inner, wave: easeOutBack(range(p, 0.6, 0.8)), breathe: time });
-    c.dissolve(0);
-  }
-}
-
-// ----------------------------------------------------------------- flash at the seam
-const flash = document.getElementById('flash');
-function updateFlash(t) {
-  const d = Math.abs(t - 0.2);
-  flash.style.opacity = (Math.max(0, 1 - d / 0.006) * 0.85).toFixed(3);
-}
-
 // ----------------------------------------------------------------- loop
 const timer = new THREE.Timer();
 let booted = false;
+let nextBlink = 2.5, blinkUntil = 0;
+let nextGlance = 7, glanceUntil = 0;
+const look = { x: 0, y: 0 };
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 
 function frame() {
   timer.update();
   const dt = Math.min(0.05, timer.getDelta());
-  const time = timer.getElapsed();
-  updateScroll(dt);
-  const t = scroll.t;
-  mouse.lerp(mouseTarget, 0.08);
+  const t = timer.getElapsed();
+  const mobile = innerWidth < 820;
+  const base = mobile ? CAM_MOBILE : CAM;
 
-  desk.update(time);
-  updateDeskCharacter(t, time);
-  updateInnerCharacter(t, time, dt);
-  updateFlash(t);
+  pointer.x = damp(pointer.x, target.x, 6, dt);
+  pointer.y = damp(pointer.y, target.y, 6, dt);
 
-  const inDesk = t < 0.2;
-  if (inDesk) {
-    // what the monitor shows: the corridor start, gently swaying, converging on
-    // the exact seam pose as the dive completes
-    const sway = 1 - smooth(range(t, 0.12, 0.2));
-    screenCam.position.copy(corridorCamStart.pos).add(tmpA.set(Math.sin(time * 0.5) * 0.35 * sway, Math.sin(time * 0.33) * 0.12 * sway, 0));
-    screenCam.lookAt(corridorCamStart.look);
-    inner.update(time, mouse, corridorCamStart.pos.z);
-    renderer.setRenderTarget(rt);
-    renderer.render(inner.scene, screenCam);
-    renderer.setRenderTarget(null);
+  // occasional glance at the viewer; otherwise the head follows the cursor
+  if (t > nextGlance) { glanceUntil = t + 1.4; nextGlance = t + 6 + Math.random() * 6; }
+  const glancing = t < glanceUntil;
+  const wantX = glancing ? 1.0 : pointer.x * 0.9;
+  const wantY = glancing ? -0.25 : pointer.y * 0.7;
+  look.x = damp(look.x, wantX, glancing ? 8 : 5, dt);
+  look.y = damp(look.y, wantY, glancing ? 8 : 5, dt);
+  if (t > nextBlink) { blinkUntil = t + 0.12; nextBlink = t + 2 + Math.random() * 4; }
+  fig.setBlink(t < blinkUntil ? 1 : 0);
 
-    deskCamera(t);
-    camera.position.copy(camPos);
-    // subtle parallax only while at the desk
-    const par = 1 - range(t, 0.1, 0.16);
-    camera.position.x += mouse.x * 0.12 * par;
-    camera.position.y -= mouse.y * 0.06 * par;
-    camera.lookAt(camLook);
-    renderer.render(desk.scene, camera);
-  } else {
-    innerCamera(t);
-    camera.position.copy(camPos);
-    camera.position.x += mouse.x * 0.15;
-    camera.position.y -= mouse.y * 0.08;
-    camera.lookAt(camLook);
-    // fill light travels just ahead of the character so their front is lit
-    inner.follow.position.copy(innerChar.group.position).add(tmpA.set(0.8, 2.2, 1.6));
-    inner.update(time, mouse, camLook.z);
-    renderer.render(inner.scene, camera);
+  // typing slows while a tile is in flight, and the hand near the tray lifts
+  const flying = assembly.active;
+  fig.pose({ sit: 1, type: flying ? 0.2 : 1, phase: t, lookX: look.x, lookY: look.y, breathe: t });
+  if (flying) {
+    // right arm reaches toward the tile in flight
+    const arm = fig.arms[1];
+    arm.shoulder.rotation.x = lerp(arm.shoulder.rotation.x, -110 * Math.PI / 180, 0.8);
+    arm.shoulder.rotation.z = lerp(arm.shoulder.rotation.z, 40 * Math.PI / 180, 0.8);
+    arm.elbow.rotation.x = lerp(arm.elbow.rotation.x, -10 * Math.PI / 180, 0.8);
   }
 
-  overlay.update(camera);
+  assembly.update(dt);
+  const p = assembly.progress;
+  caption.material.opacity = clamp((p - 0.92) / 0.08, 0, 1);
+  // landed tiles breathe with the cursor, as if the screen were a window
+  for (const part of assembly.parts) {
+    if (part.mesh.position.distanceToSquared(part.to) < 1e-4 || assembly.done) {
+      part.mesh.rotation.y = pointer.x * 0.08;
+      part.mesh.rotation.x = SCREEN.tilt - pointer.y * 0.05;
+    }
+  }
+
+  desk.update(t);
+
+  // camera: fixed, with a little parallax
+  camPos.copy(base.pos);
+  camPos.x += pointer.x * 0.25;
+  camPos.y -= pointer.y * 0.12;
+  camLook.copy(base.look);
+  camera.position.copy(camPos);
+  camera.lookAt(camLook);
+
+  renderer.render(scene, camera);
   if (!booted) { booted = true; document.getElementById('loader').classList.add('done'); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-// Expose a little for debugging from the console.
-window.__portfolio = { scroll, camera, inner, desk, COLORS };
+function captionPlane(text) {
+  const c = document.createElement('canvas');
+  c.width = 2048; c.height = 160;
+  const x = c.getContext('2d');
+  x.font = '600 64px Fredoka, Nunito, system-ui, sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = '#2f7cf6';
+  x.letterSpacing = '8px';
+  x.fillText(text, 1024, 80);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.56, 0.2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  return m;
+}
+
+window.__portfolio = { scene, camera, fig, desk, assembly };
