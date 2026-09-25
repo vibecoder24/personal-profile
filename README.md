@@ -1,8 +1,8 @@
 # Prakhar Goyal — portfolio
 
-A quiet Three.js portfolio built on one idea: **assembled, not built**. Every fold starts empty and assembles itself from a library of parts while you watch. The concept, folds and build plan are in [CONCEPT.md](./CONCEPT.md).
+A soft-clay Three.js portfolio built on one idea: **assembled, not built**. Every fold starts empty and assembles itself from a library of parts while you watch. The concept, folds and build plan are in [CONCEPT.md](./CONCEPT.md).
 
-Status: **step 1 of 6**. Fold 1 (the desk) is a working prototype in the product-shot register: a desk with a CRT under soft studio light, the name typing itself onto the screen, mono labels in the corner, sound behind a toggle.
+Status: **step 1 of 6**. Fold 1 is a working prototype: a rounded figure coding at a two-monitor desk in a warm corner of a room, headline and call to action on the left, sound behind a toggle.
 
 ## Run it
 
@@ -17,7 +17,7 @@ Static files only. Deploys to Vercel, Netlify or GitHub Pages with no configurat
 
 ## Edit the content
 
-`src/content.js` holds every string. `profile.screenLine` is what types itself onto the CRT.
+`src/content.js` holds every string. `profile.first` is the name in the headline; `profile.line` is the sentence under it.
 
 ## Structure
 
@@ -25,13 +25,15 @@ Static files only. Deploys to Vercel, Netlify or GitHub Pages with no configurat
 src/
   main.js        renderer, lights, camera, the fold-1 loop
   content.js     copy and fold list
-  office.js      the desk: furniture, CRT with a typed screen, plant, chair
+  room.js        the corner: rug, desk, two monitors with scrolling code, wall pieces, plant, chair
+  person.js      the rounded figure: capsule limbs, big head, typing and glancing
   assembly.js    the assembly engine (tray → arc → snap), kept for later folds
   audio.js       synthesised click and the sound toggle
-  util.js        materials, rounded boxes, easing
-  styles.css     grey studio gradient, mono slate labels, dot nav, phone rules
-  minifig.js     the earlier toy figure, unused; kept until the character decision
+  util.js        easing and damping helpers
+  styles.css     cream theme, headline and call to action, dot nav, phone rules
 ```
+
+`office.js` (grey product-shot version), `desk.js` and `minifig.js` (toy version) are earlier fold-1 explorations and are not imported.
 
 ## Notes
 

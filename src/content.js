@@ -4,13 +4,14 @@
 
 export const profile = {
   name: 'Prakhar Goyal',
+  first: 'Prakhar',
   role: 'Product · 3D · AI',
   // The label under the name in the corner slate.
   roleShort: 'Product · 3D · AI',
   // What types itself onto the CRT in fold 1.
   screenLine: 'assembled, not built.',
   location: 'Hyderabad, IN',
-  line: 'I assemble products from proven parts. Ten years of browser 3D, now AI features that ship.',
+  line: 'I build products out of proven parts. Ten years of 3D in the browser, now AI features that actually ship.',
   email: 'prakhar@buildtenx.ai',
   links: [
     { label: 'GitHub', href: 'https://github.com/vibecoder24' },

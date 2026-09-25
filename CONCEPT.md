@@ -8,9 +8,7 @@ Good products are assembled from a library of proven parts, not built from scrat
 
 ## Tone
 
-Revised after the fold-1 prototype: the toy look read as a gimmick. The register is now **quiet and product-shot**: real proportions, muted greys with one or two natural colours, soft studio light and long shadows, a single detailed object per fold, and small mono labels in black boxes for UI. Motion is restrained: things type, slide and settle rather than bounce.
-
-Open decision: whether a character returns. In this register a figure needs a proper model (a licensed low-poly glTF), not primitives. Until decided, the desk stands in for the person: chair pulled out, screen on, name typing itself.
+Settled after three fold-1 prototypes (toy, then product-shot grey, then this): the register is **soft clay**. Rounded forms, matte materials, a warm cream and orange palette with one accent per fold, soft studio light and long shadows, one detailed corner of a room per fold. A rounded figure with a big head and capsule limbs is the character; it is stylised enough to build from primitives and read as friendly, not as a toy. Copy is plain sans-serif on the left with one call to action; the vignette owns the right two-thirds.
 
 ## Interaction model
 

@@ -1,10 +1,11 @@
-// Fold 1 in the quiet register: a desk under soft studio light, the name
-// typing itself onto the CRT, small mono labels in the corner.
+// Fold 1 in the soft clay register: a rounded figure coding at a two-monitor
+// desk, in a warm corner of a room. Copy on the left, vignette on the right.
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { profile, folds } from './content.js';
-import { Office } from './office.js';
+import { Room, C } from './room.js';
+import { Person } from './person.js';
 import { initSoundToggle } from './audio.js';
 import { damp } from './util.js';
 
@@ -14,54 +15,53 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true,
 const isMobile = innerWidth < 820;
 renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.setClearColor(0x000000, 0);           // the page gradient shows through
+renderer.setClearColor(0x000000, 0);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.VSMShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.95;
+renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.35;
+scene.environmentIntensity = 0.45;
 
-// a long lens from high and far: little perspective, like a product shot
-const camera = new THREE.PerspectiveCamera(18, innerWidth / innerHeight, 0.1, 100);
-const CAM = { pos: new THREE.Vector3(5.2, 5.6, 7.4), look: new THREE.Vector3(0.15, 0.45, 0.1) };
-const CAM_MOBILE = { pos: new THREE.Vector3(7.4, 8.4, 10.8), look: new THREE.Vector3(0.15, 0.4, 0.1) };
+const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.1, 100);
+// the vignette sits in the right two-thirds; copy owns the left
+const CAM = { pos: new THREE.Vector3(2.6, 2.7, 5.4), look: new THREE.Vector3(-1.05, 0.95, -0.3) };
+const CAM_MOBILE = { pos: new THREE.Vector3(2.4, 3.0, 7.6), look: new THREE.Vector3(0.35, 1.25, -0.3) };
 
 // ----------------------------------------------------------------- lights
-scene.add(new THREE.HemisphereLight(0xf2f3f5, 0xb8babd, 0.7));
-const key = new THREE.DirectionalLight(0xffffff, 1.9);
-key.position.set(-3, 7, 4);
+scene.add(new THREE.HemisphereLight(0xfff7ea, 0xd9c6a6, 0.75));
+const key = new THREE.DirectionalLight(0xfff2df, 2.0);
+key.position.set(-3.5, 6.5, 4.5);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.left = key.shadow.camera.bottom = -3;
-key.shadow.camera.right = key.shadow.camera.top = 3;
+key.shadow.camera.left = key.shadow.camera.bottom = -4;
+key.shadow.camera.right = key.shadow.camera.top = 4;
 key.shadow.camera.near = 1; key.shadow.camera.far = 20;
-key.shadow.radius = 9;
+key.shadow.radius = 8;
 key.shadow.blurSamples = 16;
 key.shadow.bias = -0.0003;
 scene.add(key);
-const rim = new THREE.DirectionalLight(0xe8ecf2, 0.5);
-rim.position.set(4, 3, -5);
-scene.add(rim);
+const fill = new THREE.DirectionalLight(0xdfe9ff, 0.5);
+fill.position.set(4, 2.5, 3);
+scene.add(fill);
 
 // ----------------------------------------------------------------- world
-const office = new Office();
-scene.add(office.group);
+const room = new Room();
+scene.add(room.group);
+const person = new Person();
+person.group.position.set(0.15, 0, 0.42);
+person.group.rotation.y = Math.PI + 0.15;     // faces the monitors, matches the chair
+scene.add(person.group);
 
 // ----------------------------------------------------------------- ui
-document.getElementById('name').textContent = profile.name;
-document.getElementById('role').textContent = profile.roleShort;
+document.getElementById('hello').innerHTML = `Hi, my<br>name is ${profile.first}.`;
+document.getElementById('line').textContent = profile.line;
+document.getElementById('cta').href = `mailto:${profile.email}`;
 initSoundToggle(document.getElementById('sound'));
-const clock = document.getElementById('clock');
-function tickClock() {
-  clock.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
-}
-tickClock();
-setInterval(tickClock, 1000);
 const dots = document.getElementById('dots');
 folds.forEach((f, i) => {
   const a = document.createElement('a');
@@ -85,8 +85,9 @@ addEventListener('resize', () => {
 
 // ----------------------------------------------------------------- loop
 const timer = new THREE.Timer();
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let booted = false;
+let nextGlance = 6, glanceUntil = 0;
+const look = { x: 0, y: 0 };
 const camPos = new THREE.Vector3();
 
 function frame() {
@@ -98,12 +99,18 @@ function frame() {
   pointer.x = damp(pointer.x, target.x, 5, dt);
   pointer.y = damp(pointer.y, target.y, 5, dt);
 
-  office.typeTo(profile.screenLine, reduced ? 1e6 : t);
-  office.update(t, pointer);
+  // mostly watching the screens; every so often a glance over the shoulder
+  if (t > nextGlance) { glanceUntil = t + 1.6; nextGlance = t + 7 + Math.random() * 6; }
+  const glancing = t < glanceUntil;
+  look.x = damp(look.x, glancing ? -1.1 : pointer.x * 0.5, glancing ? 6 : 4, dt);
+  look.y = damp(look.y, glancing ? -0.2 : pointer.y * 0.4, glancing ? 6 : 4, dt);
+  person.pose({ type: glancing ? 0.2 : 1, phase: t, lookX: look.x, lookY: look.y, breathe: t });
+
+  room.update(t, pointer);
 
   camPos.copy(base.pos);
-  camPos.x += pointer.x * 0.35;
-  camPos.y -= pointer.y * 0.2;
+  camPos.x += pointer.x * 0.2;
+  camPos.y -= pointer.y * 0.1;
   camera.position.copy(camPos);
   camera.lookAt(base.look);
 
@@ -113,4 +120,4 @@ function frame() {
 }
 requestAnimationFrame(frame);
 
-window.__portfolio = { scene, camera, office };
+window.__portfolio = { scene, camera, room, person, C };
