@@ -16,11 +16,75 @@ export class Desk {
     const dark = plastic(palette.consoleDark, { roughness: 0.6 });
     const ink = plastic(palette.ink, { roughness: 0.4 });
 
-    // floor disc: a big rounded stage so the shadows have somewhere to land
-    const stage = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 0.12, 64), matte(palette.floor));
-    stage.position.y = -0.06;
+    // floor: a wide rounded stage with a rug in front of the desk
+    const stage = box(30, 0.14, 12, matte(palette.floor), 0.07);
+    stage.position.set(-3, -0.07, 1.8);
     stage.receiveShadow = true;
     g.add(stage);
+    const rug = box(3.4, 0.03, 2.2, matte(0xf1c9b4), 0.02);
+    rug.position.set(0.1, 0.015, 0.55);
+    rug.receiveShadow = true;
+    g.add(rug);
+    const rugStripe = box(3.0, 0.032, 0.18, matte(palette.red), 0.01);
+    rugStripe.position.set(0.1, 0.016, 1.35);
+    g.add(rugStripe);
+
+    // back wall with a soft window and a shelf of spare parts
+    const wall = box(30, 7, 0.3, plastic(0xdfe8f5, { roughness: 0.9 }), 0.06);
+    wall.position.set(-3, 3.4, -2.3);
+    wall.receiveShadow = true;
+    g.add(wall);
+    const skirting = box(30, 0.22, 0.34, ink, 0.03);
+    skirting.position.set(-3, 0.11, -2.3);
+    g.add(skirting);
+    const window = box(1.6, 1.2, 0.08, plastic(0xfff2c2, { roughness: 0.4 }), 0.03);
+    window.position.set(-2.6, 2.6, -2.12);
+    g.add(window);
+    const frame = box(1.75, 1.35, 0.06, ink, 0.03);
+    frame.position.set(-2.6, 2.6, -2.15);
+    g.add(frame);
+    const mullion = box(0.06, 1.2, 0.09, ink, 0.01);
+    mullion.position.set(-2.6, 2.6, -2.11);
+    g.add(mullion);
+    const shelf = box(2.6, 0.1, 0.5, body, 0.03);
+    shelf.position.set(1.9, 2.55, -2.0);
+    g.add(shelf);
+    const shelf2 = box(2.6, 0.1, 0.5, body, 0.03);
+    shelf2.position.set(1.9, 3.35, -2.0);
+    g.add(shelf2);
+    this.shelfSlots = [];
+    const spare = [palette.red, palette.green, palette.blue, palette.yellow, 0xa66cff, 0xff8a3d, palette.green, palette.red, palette.blue, 0x2fbfd6];
+    spare.forEach((c, i) => {
+      const y = i < 5 ? 2.72 : 3.52;
+      const x = 0.9 + (i % 5) * 0.5;
+      const kind = i % 3;
+      let part;
+      if (kind === 0) part = box(0.26, 0.26, 0.26, plastic(c), 0.05);
+      else if (kind === 1) { part = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.26, 20), plastic(c)); part.castShadow = true; }
+      else part = box(0.34, 0.14, 0.26, plastic(c), 0.04);
+      part.position.set(x, y - (kind === 2 ? 0.06 : 0), -2.0);
+      part.rotation.y = (i * 0.7) % 1;
+      g.add(part);
+    });
+    // a poster: a framed board with a tiny floor plan on it
+    const poster = box(1.1, 0.8, 0.05, plastic(0xffffff, { roughness: 0.7 }), 0.02);
+    poster.position.set(-0.55, 3.15, -2.12);
+    g.add(poster);
+    const posterFrame = box(1.2, 0.9, 0.04, ink, 0.02);
+    posterFrame.position.set(-0.55, 3.15, -2.14);
+    g.add(posterFrame);
+    for (const [px, py, pw, ph, pc] of [[-0.8, 3.3, 0.36, 0.3, palette.blue], [-0.45, 3.32, 0.28, 0.26, palette.green], [-0.6, 3.0, 0.6, 0.2, palette.yellow], [-0.25, 3.02, 0.22, 0.24, palette.red]]) {
+      const r = box(pw, ph, 0.02, plastic(pc), 0.01);
+      r.position.set(px, py, -2.08);
+      g.add(r);
+    }
+    // a couple of loose tiles on the floor, as if just unpacked
+    for (const [lx, lz, lc, lr] of [[-2.6, -1.2, palette.green, 0.4], [1.9, 1.6, 0xa66cff, -0.6], [2.3, 0.9, palette.yellow, 0.2]]) {
+      const l = box(0.3, 0.09, 0.3, plastic(lc), 0.03);
+      l.position.set(lx, 0.045, lz);
+      l.rotation.y = lr;
+      g.add(l);
+    }
 
     // desk top and a solid base (toy furniture doesn't have thin legs)
     const top = box(3.0, 0.18, 1.2, body, 0.07);

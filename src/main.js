@@ -28,9 +28,9 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.55;
 
-const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 60);
-const CAM = { pos: new THREE.Vector3(4.3, 2.9, 4.2), look: new THREE.Vector3(0.25, 1.3, -0.6) };
-const CAM_MOBILE = { pos: new THREE.Vector3(3.6, 3.4, 8.2), look: new THREE.Vector3(0.3, 1.0, -0.6) };
+const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 60);
+const CAM = { pos: new THREE.Vector3(3.9, 2.7, 3.4), look: new THREE.Vector3(0.2, 1.55, -0.7) };
+const CAM_MOBILE = { pos: new THREE.Vector3(3.4, 3.2, 7.4), look: new THREE.Vector3(0.3, 1.3, -0.6) };
 
 // ----------------------------------------------------------------- lights
 scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfbf, 0.9));
@@ -38,8 +38,8 @@ const sun = new THREE.DirectionalLight(0xfff4e0, 2.2);
 sun.position.set(3.5, 6, 2.5);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = sun.shadow.camera.bottom = -4;
-sun.shadow.camera.right = sun.shadow.camera.top = 4;
+sun.shadow.camera.left = sun.shadow.camera.bottom = -5;
+sun.shadow.camera.right = sun.shadow.camera.top = 5;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 16;
 sun.shadow.radius = 6;
 sun.shadow.blurSamples = 12;
