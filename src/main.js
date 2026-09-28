@@ -29,8 +29,8 @@ scene.environmentIntensity = 0.45;
 
 const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.1, 100);
 // the vignette sits in the right two-thirds; copy owns the left
-const CAM = { pos: new THREE.Vector3(2.6, 2.7, 5.4), look: new THREE.Vector3(-1.05, 0.95, -0.3) };
-const CAM_MOBILE = { pos: new THREE.Vector3(2.4, 3.0, 7.6), look: new THREE.Vector3(0.35, 1.25, -0.3) };
+const CAM = { pos: new THREE.Vector3(2.8, 2.8, 5.8), look: new THREE.Vector3(-1.05, 0.95, -0.3) };
+const CAM_MOBILE = { pos: new THREE.Vector3(2.6, 3.1, 8.0), look: new THREE.Vector3(0.35, 1.25, -0.3) };
 
 // ----------------------------------------------------------------- lights
 scene.add(new THREE.HemisphereLight(0xfff7ea, 0xd9c6a6, 0.75));
@@ -53,7 +53,7 @@ scene.add(fill);
 const room = new Room();
 scene.add(room.group);
 const person = new Person();
-person.group.position.set(0.15, 0, 0.42);
+person.group.position.set(0.2, 0, 0.42);
 person.group.rotation.y = Math.PI + 0.15;     // faces the monitors, matches the chair
 scene.add(person.group);
 

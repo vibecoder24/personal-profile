@@ -14,7 +14,7 @@ export class Person {
 
     // hips sit on the chair seat
     this.hips = new THREE.Group();
-    this.hips.position.y = 0.5;
+    this.hips.position.y = 0.53;
     this.group.add(this.hips);
 
     // torso: a capsule leaning slightly forward, with a hood bump
@@ -40,18 +40,23 @@ export class Person {
     skull.scale.set(1, 1.05, 1);
     this.head.add(skull);
     const ears = [-1, 1].map((s) => { const e = sphere(0.05, skin, 16); e.position.set(s * 0.25, -0.02, 0); this.head.add(e); return e; });
-    const cap = sphere(0.275, hair, 40);
-    cap.scale.set(1, 0.78, 1);
-    cap.position.y = 0.1;
+    // short black hair: a close cap, a neat side part, a little volume at the crown
+    const cap = sphere(0.272, hair, 40);
+    cap.scale.set(1, 0.82, 1);
+    cap.position.y = 0.09;
     this.head.add(cap);
-    const fringe = sphere(0.14, hair, 24);
-    fringe.scale.set(1.5, 0.55, 1);
-    fringe.position.set(0.02, 0.17, 0.17);
+    const fringe = sphere(0.15, hair, 24);
+    fringe.scale.set(1.45, 0.5, 0.9);
+    fringe.position.set(0.03, 0.15, 0.18);
     this.head.add(fringe);
-    const tuft = sphere(0.09, hair, 20);
-    tuft.scale.set(1, 0.8, 1.4);
-    tuft.position.set(-0.08, 0.2, -0.16);
-    this.head.add(tuft);
+    const crown = sphere(0.12, hair, 20);
+    crown.scale.set(1.2, 0.7, 1.2);
+    crown.position.set(-0.03, 0.3, -0.04);
+    this.head.add(crown);
+    const nape = sphere(0.1, hair, 20);
+    nape.scale.set(1.6, 0.6, 0.9);
+    nape.position.set(0, 0.05, -0.2);
+    this.head.add(nape);
 
     // arms: shoulder → elbow → hand
     this.arms = [];

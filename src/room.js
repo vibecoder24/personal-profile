@@ -28,9 +28,11 @@ export const C = {
   leafDark: 0x6faf3a,
   pot: 0xd8d2c8,
   potBand: 0xb9b2a6,
-  skin: 0xf3cba6,
-  hair: 0x6b4630,
-  hoodie: 0x2b2f3a,
+  skin: 0xa8734c,
+  hair: 0x17120f,
+  chair: 0x2f3442,
+  chairDark: 0x232733,
+  hoodie: 0x3b5b8f,
   pants: 0x1f222b,
   shoe: 0x111318,
   sole: 0xfafafa,
@@ -86,64 +88,95 @@ export class Room {
     rugInner.position.set(0.1, 0.017, 0.45);
     g.add(rugInner);
 
-    // ---- desk
+    // ---- desk: long enough for a laptop, a big screen and a pen stand
     const H = 0.74;
-    const top = rb(2.3, 0.07, 0.95, clay(C.white, 0.7), 0.035);
+    const top = rb(3.1, 0.07, 0.95, clay(C.white, 0.7), 0.035);
     top.position.set(0.2, H - 0.035, -0.3);
     g.add(top);
-    for (const [x, z] of [[-0.8, -0.65], [1.2, -0.65], [-0.8, 0.05], [1.2, 0.05]]) {
+    for (const [x, z] of [[-1.2, -0.65], [1.6, -0.65], [-1.2, 0.05], [1.6, 0.05]]) {
       const leg = rb(0.1, H - 0.07, 0.1, clay(C.wood), 0.03);
       leg.position.set(x, (H - 0.07) / 2, z);
       leg.rotation.set(z > 0 ? 0.06 : -0.06, 0, x < 0 ? 0.06 : -0.06);
       g.add(leg);
     }
 
-    // ---- two monitors with code on them
+    // ---- the big screen, centred behind the keyboard, showing a room-design app
     this.screens = [];
-    for (const [x, rot, w] of [[-0.42, 0.38, 0.86], [0.62, -0.22, 0.9]]) {
+    {
       const m = new THREE.Group();
-      m.position.set(x, H, -0.52);
-      m.rotation.y = rot;
+      m.position.set(0.5, H, -0.56);
+      m.rotation.y = -0.1;
       g.add(m);
-      const stand = rb(0.1, 0.14, 0.1, clay(C.dark), 0.03);
-      stand.position.y = 0.07;
+      const stand = rb(0.12, 0.16, 0.1, clay(C.dark), 0.03);
+      stand.position.y = 0.08;
       m.add(stand);
-      const foot = rb(0.34, 0.03, 0.18, clay(C.dark), 0.012);
+      const foot = rb(0.46, 0.03, 0.2, clay(C.dark), 0.012);
       foot.position.y = 0.015;
       m.add(foot);
-      const body = rb(w, 0.56, 0.05, clay(C.dark, 0.6), 0.03);
-      body.position.y = 0.42;
+      const w = 1.24, h = 0.72;
+      const body = rb(w, h, 0.05, clay(C.dark, 0.6), 0.03);
+      body.position.y = 0.16 + h / 2;
       m.add(body);
-      const tex = codeTexture(w / 0.5, x < 0 ? 0 : 1);
-      const screen = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.06, 0.5), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.4 }));
-      screen.position.set(0, 0.42, 0.027);
+      const tex = designAppTexture();
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.06, h - 0.06), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.4 }));
+      screen.position.set(0, 0.16 + h / 2, 0.027);
       m.add(screen);
-      this.screens.push({ tex, offset: 0, speed: x < 0 ? 0.03 : 0.045 });
     }
 
-    // ---- keyboard, mouse, pen cup, a small block toy
+    // ---- laptop on the left, open, angled toward the chair
+    {
+      const lap = new THREE.Group();
+      lap.position.set(-0.95, H, -0.2);
+      lap.rotation.y = 0.55;
+      g.add(lap);
+      const base = rb(0.56, 0.025, 0.38, clay(C.grey, 0.45), 0.012);
+      base.position.y = 0.0125;
+      lap.add(base);
+      const pad = rb(0.16, 0.004, 0.1, clay(0xa9adb5, 0.5), 0.004);
+      pad.position.set(0, 0.027, 0.1);
+      lap.add(pad);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 13; c++) {
+        const k = rb(0.03, 0.006, 0.03, clay(C.dark, 0.7), 0.003);
+        k.position.set(-0.22 + c * 0.036, 0.028, -0.14 + r * 0.038);
+        lap.add(k);
+      }
+      const hinge = new THREE.Group();
+      hinge.position.set(0, 0.02, -0.19);
+      hinge.rotation.x = -1.65;         // lid open past vertical, like a laptop in use
+      lap.add(hinge);
+      const lid = rb(0.56, 0.36, 0.02, clay(C.grey, 0.45), 0.012);
+      lid.position.y = 0.18;
+      hinge.add(lid);
+      const tex = laptopTexture();
+      const lscreen = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.31), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.4 }));
+      lscreen.position.set(0, 0.18, 0.011);
+      hinge.add(lscreen);
+      this.screens.push({ tex, offset: 0, speed: 0.02 });
+    }
+
+    // ---- keyboard, mouse, pen stand, a small block toy
     const kb = rb(0.5, 0.03, 0.17, clay(C.white, 0.6), 0.012);
-    kb.position.set(0.1, H + 0.015, 0.02);
+    kb.position.set(0.15, H + 0.015, 0.02);
     g.add(kb);
     for (let r = 0; r < 3; r++) for (let c = 0; c < 12; c++) {
       const k = rb(0.03, 0.012, 0.03, clay(C.grey, 0.7), 0.004);
-      k.position.set(0.1 - 0.2 + c * 0.036, H + 0.036, 0.02 - 0.05 + r * 0.045);
+      k.position.set(0.15 - 0.2 + c * 0.036, H + 0.036, 0.02 - 0.05 + r * 0.045);
       g.add(k);
     }
     const mouse = rb(0.07, 0.035, 0.11, clay(C.white, 0.6), 0.02);
-    mouse.position.set(0.55, H + 0.018, 0.05);
+    mouse.position.set(0.62, H + 0.018, 0.05);
     g.add(mouse);
-    const cup = cyl(0.06, 0.055, 0.14, clay(C.white, 0.6));
-    cup.position.set(-0.95, H + 0.07, -0.45);
+    const cup = cyl(0.06, 0.055, 0.14, clay(C.orange, 0.7));
+    cup.position.set(-1.35, H + 0.07, -0.5);
     g.add(cup);
     for (let i = 0; i < 5; i++) {
-      const p = cyl(0.008, 0.008, 0.2, clay([C.orange, C.navy, C.leaf, C.pin, C.note][i], 0.7), 8);
-      p.position.set(-0.95 + Math.cos(i * 1.3) * 0.03, H + 0.19, -0.45 + Math.sin(i * 1.3) * 0.03);
+      const p = cyl(0.008, 0.008, 0.2, clay([C.navy, C.white, C.leaf, C.pin, C.note][i], 0.7), 8);
+      p.position.set(-1.35 + Math.cos(i * 1.3) * 0.03, H + 0.19, -0.5 + Math.sin(i * 1.3) * 0.03);
       p.rotation.set(Math.cos(i) * 0.15, 0, Math.sin(i) * 0.15);
       g.add(p);
     }
     const blocks = new THREE.Group();
-    blocks.position.set(1.1, H, 0.05);
+    blocks.position.set(1.35, H, 0.05);
     g.add(blocks);
     [[0, 0, 0, C.orange], [0.075, 0, 0, C.note], [0.0375, 0.075, 0, C.leaf], [0.0375, 0.15, 0, C.pin]].forEach(([x, y, z, c]) => {
       const b = rb(0.07, 0.07, 0.07, clay(c, 0.75), 0.012);
@@ -151,11 +184,11 @@ export class Room {
       blocks.add(b);
     });
     const speaker = rb(0.14, 0.24, 0.14, clay(C.orange, 0.8), 0.03);
-    speaker.position.set(1.28, H + 0.12, -0.35);
+    speaker.position.set(1.5, H + 0.12, -0.4);
     g.add(speaker);
     const speakerCone = cyl(0.045, 0.045, 0.01, clay(C.orangeDeep, 0.9), 24);
     speakerCone.rotation.x = Math.PI / 2;
-    speakerCone.position.set(1.28, H + 0.15, -0.278);
+    speakerCone.position.set(1.5, H + 0.15, -0.328);
     g.add(speakerCone);
 
     // ---- on the wall: shelf with a book and a plant, a corkboard, a picture frame
@@ -226,30 +259,53 @@ export class Room {
       this.leaves.push({ leaf, a });
     }
 
-    // ---- chair: white shell on a cantilever base
+    // ---- office chair: padded seat, tall backrest, armrests, gas lift, five-star base
     this.chair = new THREE.Group();
-    this.chair.position.set(0.15, 0, 0.42);
+    this.chair.position.set(0.2, 0, 0.42);
     this.chair.rotation.y = 0.15;
     g.add(this.chair);
-    const seat = rb(0.5, 0.07, 0.48, clay(C.white, 0.7), 0.035);
-    seat.position.y = 0.45;
+    const shell = clay(C.chair, 0.75), trim = clay(C.dark, 0.5);
+    const seat = rb(0.52, 0.1, 0.5, shell, 0.045);
+    seat.position.y = 0.47;
     this.chair.add(seat);
-    const back = rb(0.48, 0.5, 0.07, clay(C.white, 0.7), 0.035);
-    back.position.set(0, 0.74, -0.22);
-    back.rotation.x = -0.1;
+    const backPost = rb(0.08, 0.3, 0.05, trim, 0.02);
+    backPost.position.set(0, 0.6, -0.26);
+    backPost.rotation.x = -0.12;
+    this.chair.add(backPost);
+    const back = rb(0.5, 0.62, 0.09, shell, 0.045);
+    back.position.set(0, 0.92, -0.28);
+    back.rotation.x = -0.12;
     this.chair.add(back);
-    const basePath = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.42, 0.05), new THREE.Vector3(0, 0.3, 0.25), new THREE.Vector3(0, 0.03, 0.3), new THREE.Vector3(0, 0.03, -0.32),
-    ]);
-    const base = new THREE.Mesh(new THREE.TubeGeometry(basePath, 24, 0.028, 12), clay(C.grey, 0.5));
-    base.castShadow = true;
-    this.chair.add(base);
-    const baseBar = rb(0.44, 0.05, 0.05, clay(C.grey, 0.5), 0.02);
-    baseBar.position.set(0, 0.03, -0.32);
-    this.chair.add(baseBar);
-    const baseBar2 = rb(0.44, 0.05, 0.05, clay(C.grey, 0.5), 0.02);
-    baseBar2.position.set(0, 0.03, 0.3);
-    this.chair.add(baseBar2);
+    const lumbar = rb(0.42, 0.14, 0.03, clay(C.chairDark, 0.75), 0.015);
+    lumbar.position.set(0, 0.72, -0.235);
+    lumbar.rotation.x = -0.12;
+    this.chair.add(lumbar);
+    for (const s of [-1, 1]) {
+      const post = rb(0.04, 0.18, 0.06, trim, 0.015);
+      post.position.set(s * 0.27, 0.6, 0.02);
+      this.chair.add(post);
+      const arm = rb(0.06, 0.035, 0.3, trim, 0.015);
+      arm.position.set(s * 0.27, 0.7, 0.0);
+      this.chair.add(arm);
+    }
+    const lift = cyl(0.03, 0.035, 0.36, trim, 16);
+    lift.position.y = 0.25;
+    this.chair.add(lift);
+    const hub = cyl(0.06, 0.07, 0.06, trim, 16);
+    hub.position.y = 0.07;
+    this.chair.add(hub);
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.2566 + 0.3;
+      const spoke = rb(0.3, 0.035, 0.05, trim, 0.012);
+      spoke.position.set(Math.cos(a) * 0.15, 0.045, Math.sin(a) * 0.15);
+      spoke.rotation.y = -a;
+      this.chair.add(spoke);
+      const wheel = cyl(0.03, 0.03, 0.025, trim, 12);
+      wheel.rotation.x = Math.PI / 2;
+      wheel.rotation.z = a;
+      wheel.position.set(Math.cos(a) * 0.29, 0.03, Math.sin(a) * 0.29);
+      this.chair.add(wheel);
+    }
   }
 
   update(time, pointer) {
@@ -271,8 +327,100 @@ function leafGeo() {
   return geo;
 }
 
-/** Scrolling lines of colour-coded "code". Repeats vertically. */
-function codeTexture(aspect, variant) {
+/** The big screen: an interior-design app, a furnished room in the viewport,
+ *  a catalogue down the right side. A nod to the origin story. */
+function designAppTexture() {
+  const W = 1180, H = 660;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const rr = (px, py, pw, ph, r, fill) => { x.fillStyle = fill; x.beginPath(); x.roundRect(px, py, pw, ph, r); x.fill(); };
+  x.fillStyle = '#f3f1ec';
+  x.fillRect(0, 0, W, H);
+  // top bar
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, 44);
+  x.fillStyle = '#e6e3dc'; x.fillRect(0, 44, W, 2);
+  rr(16, 12, 22, 20, 5, '#f29a4a');
+  for (let i = 0; i < 5; i++) rr(60 + i * 76, 17, 52, 10, 5, i === 1 ? '#1c2340' : '#d9d5cc');
+  rr(W - 130, 11, 114, 22, 11, '#1c2340');
+  // left tool strip
+  x.fillStyle = '#ffffff'; x.fillRect(0, 46, 56, H - 46);
+  for (let i = 0; i < 8; i++) rr(15, 70 + i * 52, 26, 26, 7, i === 2 ? '#f29a4a' : '#e2dfd7');
+  // viewport: a room in one-point perspective
+  const vx = 72, vy = 62, vw = 800, vh = H - 80;
+  rr(vx, vy, vw, vh, 10, '#e8e3da');
+  x.save(); x.beginPath(); x.roundRect(vx, vy, vw, vh, 10); x.clip();
+  // back wall + floor
+  x.fillStyle = '#f7f2ea'; x.fillRect(vx, vy, vw, vh * 0.62);
+  x.fillStyle = '#d7b98e';
+  x.beginPath(); x.moveTo(vx, vy + vh); x.lineTo(vx + vw, vy + vh); x.lineTo(vx + vw * 0.86, vy + vh * 0.62); x.lineTo(vx + vw * 0.14, vy + vh * 0.62); x.closePath(); x.fill();
+  x.fillStyle = '#efe6d6';
+  x.beginPath(); x.moveTo(vx, vy + vh); x.lineTo(vx + vw * 0.14, vy + vh * 0.62); x.lineTo(vx + vw * 0.14, vy); x.lineTo(vx, vy); x.closePath(); x.fill();
+  x.fillStyle = '#ede3d2';
+  x.beginPath(); x.moveTo(vx + vw, vy + vh); x.lineTo(vx + vw * 0.86, vy + vh * 0.62); x.lineTo(vx + vw * 0.86, vy); x.lineTo(vx + vw, vy); x.closePath(); x.fill();
+  // window with sky
+  rr(vx + vw * 0.56, vy + vh * 0.12, vw * 0.22, vh * 0.32, 6, '#c8ddf2');
+  x.fillStyle = '#f7f2ea'; x.fillRect(vx + vw * 0.665, vy + vh * 0.12, 6, vh * 0.32); x.fillRect(vx + vw * 0.56, vy + vh * 0.28, vw * 0.22, 6);
+  // rug, sofa, cushions, coffee table, lamp, plant, picture
+  rr(vx + vw * 0.2, vy + vh * 0.66, vw * 0.5, vh * 0.26, 8, '#e0b072');
+  rr(vx + vw * 0.24, vy + vh * 0.5, vw * 0.36, vh * 0.2, 14, '#5c6b8a');
+  rr(vx + vw * 0.22, vy + vh * 0.56, vw * 0.04, vh * 0.16, 8, '#4f5d7a');
+  rr(vx + vw * 0.58, vy + vh * 0.56, vw * 0.04, vh * 0.16, 8, '#4f5d7a');
+  rr(vx + vw * 0.28, vy + vh * 0.52, vw * 0.07, vh * 0.08, 6, '#f29a4a');
+  rr(vx + vw * 0.49, vy + vh * 0.52, vw * 0.07, vh * 0.08, 6, '#f3d38a');
+  rr(vx + vw * 0.33, vy + vh * 0.74, vw * 0.18, vh * 0.05, 6, '#8b5e3c');
+  x.fillStyle = '#8b5e3c'; x.fillRect(vx + vw * 0.35, vy + vh * 0.79, 6, vh * 0.06); x.fillRect(vx + vw * 0.49, vy + vh * 0.79, 6, vh * 0.06);
+  x.fillStyle = '#3f4652'; x.fillRect(vx + vw * 0.15, vy + vh * 0.42, 4, vh * 0.3);
+  rr(vx + vw * 0.115, vy + vh * 0.34, vw * 0.07, vh * 0.1, 8, '#f3d38a');
+  rr(vx + vw * 0.7, vy + vh * 0.56, vw * 0.06, vh * 0.16, 8, '#d9d2c5');
+  for (let i = 0; i < 5; i++) { x.fillStyle = i % 2 ? '#7fae5a' : '#5f9445'; x.beginPath(); x.ellipse(vx + vw * 0.73 + Math.cos(i * 1.3) * 22, vy + vh * 0.52 + Math.sin(i * 1.3) * 12 - 18, 20, 13, i * 0.6, 0, Math.PI * 2); x.fill(); }
+  rr(vx + vw * 0.3, vy + vh * 0.16, vw * 0.16, vh * 0.2, 6, '#1c2340');
+  rr(vx + vw * 0.31, vy + vh * 0.175, vw * 0.14, vh * 0.17, 4, '#f6efe2');
+  x.restore();
+  // right panel: catalogue
+  const px = vx + vw + 16, pw = W - px - 16;
+  rr(px, vy, pw, vh, 10, '#ffffff');
+  rr(px + 14, vy + 14, pw - 28, 26, 13, '#f1efe9');
+  const cols = ['#5c6b8a', '#e0b072', '#8b5e3c', '#7fae5a', '#f29a4a', '#d9d2c5', '#c8ddf2', '#3f4652'];
+  for (let i = 0; i < 8; i++) {
+    const cx = px + 14 + (i % 2) * ((pw - 28) / 2 + 6), cy = vy + 56 + Math.floor(i / 2) * 112;
+    rr(cx, cy, (pw - 34) / 2, 100, 10, '#f5f3ee');
+    rr(cx + 14, cy + 14, (pw - 34) / 2 - 28, 46, 8, cols[i]);
+    rr(cx + 14, cy + 72, (pw - 34) / 2 - 52, 8, 4, '#d9d5cc');
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** The laptop: a document with a heading and paragraphs, scrolling slowly. */
+function laptopTexture() {
+  const W = 640, H = 400;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fbfaf7';
+  x.fillRect(0, 0, W, H);
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, 30);
+  x.fillStyle = '#e6e3dc'; x.fillRect(0, 30, W, 2);
+  x.fillStyle = '#1c2340'; x.beginPath(); x.roundRect(60, 60, 260, 16, 8); x.fill();
+  let seed = 11;
+  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  for (let row = 0; row < 16; row++) {
+    const y = 100 + row * 18;
+    const w = row % 5 === 4 ? 120 + rnd() * 100 : 380 + rnd() * 160;
+    x.fillStyle = row % 5 === 4 ? '#f29a4a' : '#d9d5cc';
+    x.beginPath(); x.roundRect(60, y, w, 7, 3); x.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** Scrolling lines of colour-coded "code". Kept for other folds. */
+export function codeTexture(aspect, variant) {
   const H = 512, W = Math.round(H * aspect);
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
