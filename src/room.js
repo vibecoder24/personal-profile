@@ -90,10 +90,10 @@ export class Room {
 
     // ---- desk: long enough for a laptop, a big screen and a pen stand
     const H = 0.74;
-    const top = rb(3.1, 0.07, 0.95, clay(C.white, 0.7), 0.035);
+    const top = rb(2.6, 0.07, 0.95, clay(C.white, 0.7), 0.035);
     top.position.set(0.2, H - 0.035, -0.3);
     g.add(top);
-    for (const [x, z] of [[-1.2, -0.65], [1.6, -0.65], [-1.2, 0.05], [1.6, 0.05]]) {
+    for (const [x, z] of [[-0.95, -0.65], [1.35, -0.65], [-0.95, 0.05], [1.35, 0.05]]) {
       const leg = rb(0.1, H - 0.07, 0.1, clay(C.wood), 0.03);
       leg.position.set(x, (H - 0.07) / 2, z);
       leg.rotation.set(z > 0 ? 0.06 : -0.06, 0, x < 0 ? 0.06 : -0.06);
@@ -126,8 +126,8 @@ export class Room {
     // ---- laptop on the left, open, angled toward the chair
     {
       const lap = new THREE.Group();
-      lap.position.set(-0.95, H, -0.2);
-      lap.rotation.y = 0.55;
+      lap.position.set(-0.62, H, -0.12);
+      lap.rotation.y = 0.5;
       g.add(lap);
       const base = rb(0.56, 0.025, 0.38, clay(C.grey, 0.45), 0.012);
       base.position.y = 0.0125;
@@ -142,7 +142,7 @@ export class Room {
       }
       const hinge = new THREE.Group();
       hinge.position.set(0, 0.02, -0.19);
-      hinge.rotation.x = -1.65;         // lid open past vertical, like a laptop in use
+      hinge.rotation.x = -0.32;         // lid stands up from the back edge, leaning back ~18°
       lap.add(hinge);
       const lid = rb(0.56, 0.36, 0.02, clay(C.grey, 0.45), 0.012);
       lid.position.y = 0.18;
@@ -167,16 +167,16 @@ export class Room {
     mouse.position.set(0.62, H + 0.018, 0.05);
     g.add(mouse);
     const cup = cyl(0.06, 0.055, 0.14, clay(C.orange, 0.7));
-    cup.position.set(-1.35, H + 0.07, -0.5);
+    cup.position.set(-0.95, H + 0.07, -0.52);
     g.add(cup);
     for (let i = 0; i < 5; i++) {
       const p = cyl(0.008, 0.008, 0.2, clay([C.navy, C.white, C.leaf, C.pin, C.note][i], 0.7), 8);
-      p.position.set(-1.35 + Math.cos(i * 1.3) * 0.03, H + 0.19, -0.5 + Math.sin(i * 1.3) * 0.03);
+      p.position.set(-0.95 + Math.cos(i * 1.3) * 0.03, H + 0.19, -0.52 + Math.sin(i * 1.3) * 0.03);
       p.rotation.set(Math.cos(i) * 0.15, 0, Math.sin(i) * 0.15);
       g.add(p);
     }
     const blocks = new THREE.Group();
-    blocks.position.set(1.35, H, 0.05);
+    blocks.position.set(1.15, H, 0.05);
     g.add(blocks);
     [[0, 0, 0, C.orange], [0.075, 0, 0, C.note], [0.0375, 0.075, 0, C.leaf], [0.0375, 0.15, 0, C.pin]].forEach(([x, y, z, c]) => {
       const b = rb(0.07, 0.07, 0.07, clay(c, 0.75), 0.012);
@@ -184,11 +184,11 @@ export class Room {
       blocks.add(b);
     });
     const speaker = rb(0.14, 0.24, 0.14, clay(C.orange, 0.8), 0.03);
-    speaker.position.set(1.5, H + 0.12, -0.4);
+    speaker.position.set(1.3, H + 0.12, -0.45);
     g.add(speaker);
     const speakerCone = cyl(0.045, 0.045, 0.01, clay(C.orangeDeep, 0.9), 24);
     speakerCone.rotation.x = Math.PI / 2;
-    speakerCone.position.set(1.5, H + 0.15, -0.328);
+    speakerCone.position.set(1.3, H + 0.15, -0.378);
     g.add(speakerCone);
 
     // ---- on the wall: shelf with a book and a plant, a corkboard, a picture frame
@@ -260,9 +260,11 @@ export class Room {
     }
 
     // ---- office chair: padded seat, tall backrest, armrests, gas lift, five-star base
+    // The chair's local -z is its back. The sitter faces the desk (world -z), so
+    // the chair turns around: back to the viewer, seat toward the table.
     this.chair = new THREE.Group();
     this.chair.position.set(0.2, 0, 0.42);
-    this.chair.rotation.y = 0.15;
+    this.chair.rotation.y = Math.PI + 0.15;
     g.add(this.chair);
     const shell = clay(C.chair, 0.75), trim = clay(C.dark, 0.5);
     const seat = rb(0.52, 0.1, 0.5, shell, 0.045);

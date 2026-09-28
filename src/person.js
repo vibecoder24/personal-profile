@@ -49,10 +49,6 @@ export class Person {
     fringe.scale.set(1.45, 0.5, 0.9);
     fringe.position.set(0.03, 0.15, 0.18);
     this.head.add(fringe);
-    const crown = sphere(0.12, hair, 20);
-    crown.scale.set(1.2, 0.7, 1.2);
-    crown.position.set(-0.03, 0.3, -0.04);
-    this.head.add(crown);
     const nape = sphere(0.1, hair, 20);
     nape.scale.set(1.6, 0.6, 0.9);
     nape.position.set(0, 0.05, -0.2);
