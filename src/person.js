@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { C, clay, capsule, sphere, rb } from './room.js';
+
 import { lerp } from './util.js';
 
 const D = Math.PI / 180;
@@ -39,20 +40,49 @@ export class Person {
     const skull = sphere(0.26, skin, 40);
     skull.scale.set(1, 1.05, 1);
     this.head.add(skull);
-    const ears = [-1, 1].map((s) => { const e = sphere(0.05, skin, 16); e.position.set(s * 0.25, -0.02, 0); this.head.add(e); return e; });
-    // short black hair: a close cap, a neat side part, a little volume at the crown
-    const cap = sphere(0.272, hair, 40);
-    cap.scale.set(1, 0.82, 1);
-    cap.position.y = 0.09;
+    for (const s of [-1, 1]) { const e = sphere(0.05, skin, 16); e.position.set(s * 0.25, -0.02, 0); this.head.add(e); }
+
+    // face: eyes with highlights, brows, a small nose, a smile. Local +z is the front.
+    const ink = clay(0x1b1612, 0.6), white = clay(0xffffff, 0.5);
+    for (const s of [-1, 1]) {
+      const eye = sphere(0.032, ink, 18);
+      eye.scale.set(1, 1.35, 0.6);
+      eye.position.set(s * 0.095, 0.02, 0.245);
+      this.head.add(eye);
+      const glint = sphere(0.009, white, 10);
+      glint.position.set(s * 0.095 + 0.012, 0.035, 0.268);
+      this.head.add(glint);
+      const brow = rb(0.075, 0.016, 0.02, clay(C.hair, 0.8), 0.007);
+      brow.position.set(s * 0.1, 0.085, 0.245);
+      brow.rotation.z = s * 0.12;
+      this.head.add(brow);
+    }
+    const nose = sphere(0.028, clay(0x9a6742, 0.8), 16);
+    nose.scale.set(0.9, 1, 0.8);
+    nose.position.set(0, -0.045, 0.26);
+    this.head.add(nose);
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.009, 8, 20, Math.PI * 0.8), ink);
+    smile.position.set(0, -0.095, 0.245);
+    smile.rotation.set(0, 0, Math.PI + Math.PI * 0.1);
+    this.head.add(smile);
+
+    // short black hair: one cap that stops above the brow and behind the ears,
+    // with a little lift at the front
+    // the cap covers the top ~40% of the sphere; tilted back so the front edge
+    // sits high on the forehead and the back reaches the nape
+    // cap edge at 0.48π from the top; tilted -0.32 so the front edge lands at
+    // ~0.38π (hairline) and the back edge at ~0.58π (below the ears, on the nape)
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.274, 40, 28, 0, Math.PI * 2, 0, Math.PI * 0.48), hair);
+    cap.scale.set(1, 1, 1.05);
+    cap.position.set(0, 0.03, -0.03);
+    cap.rotation.x = -0.32;
+    cap.castShadow = true;
     this.head.add(cap);
-    const fringe = sphere(0.15, hair, 24);
-    fringe.scale.set(1.45, 0.5, 0.9);
-    fringe.position.set(0.03, 0.15, 0.18);
-    this.head.add(fringe);
-    const nape = sphere(0.1, hair, 20);
-    nape.scale.set(1.6, 0.6, 0.9);
-    nape.position.set(0, 0.05, -0.2);
-    this.head.add(nape);
+    const front = sphere(0.08, hair, 20);
+    front.scale.set(2.0, 0.5, 0.8);
+    front.position.set(0, 0.19, 0.16);
+    front.rotation.x = -0.3;
+    this.head.add(front);
 
     // arms: shoulder → elbow → hand
     this.arms = [];
@@ -104,11 +134,13 @@ export class Person {
     this.torso.rotation.x = 8 * D + Math.sin(breathe * 1.4) * 0.5 * D;
     const tapL = Math.max(0, Math.sin(phase * 10)) * type;
     const tapR = Math.max(0, Math.sin(phase * 10 + 2.2)) * type;
+    // two-link reach from the shoulder (0.26) and forearm (0.25) to the keyboard,
+    // ~0.40 forward and ~0.15 below the shoulder: shoulder 38° forward, elbow 64°
     const [L, R] = this.arms;
-    L.sh.rotation.x = -55 * D - tapL * 4 * D; L.sh.rotation.z = -12 * D;
-    R.sh.rotation.x = -55 * D - tapR * 4 * D; R.sh.rotation.z = 12 * D;
-    L.el.rotation.x = -35 * D + tapL * 10 * D;
-    R.el.rotation.x = -35 * D + tapR * 10 * D;
+    L.sh.rotation.x = -38 * D - tapL * 3 * D; L.sh.rotation.z = 13 * D;    // hands drift inward over the keys
+    R.sh.rotation.x = -38 * D - tapR * 3 * D; R.sh.rotation.z = -13 * D;
+    L.el.rotation.x = -64 * D + tapL * 8 * D;
+    R.el.rotation.x = -64 * D + tapR * 8 * D;
     this.head.rotation.y = lookX * 30 * D;
     this.head.rotation.x = -lookY * 12 * D;
     this.neck.rotation.y = lookX * 6 * D;
