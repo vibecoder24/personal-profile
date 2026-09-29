@@ -1,5 +1,6 @@
-// A soft, rounded figure seated at the desk, seen mostly from behind.
-// Big head, capsule limbs, matte clay materials. Primitives only.
+// A soft, rounded figure: big head, capsule limbs, matte clay materials.
+// Primitives only. Three poses blended by two amounts: `stand` takes it from
+// the seated typing pose to standing, `walk` swings the limbs on a stride.
 
 import * as THREE from 'three';
 import { C, clay, capsule, sphere, rb } from './room.js';
@@ -7,6 +8,8 @@ import { C, clay, capsule, sphere, rb } from './room.js';
 import { lerp } from './util.js';
 
 const D = Math.PI / 180;
+export const HIPS_SIT = 0.53;      // hips on the chair seat
+export const HIPS_STAND = 0.615;   // hips with the soles on the floor
 
 export class Person {
   constructor() {
@@ -15,7 +18,7 @@ export class Person {
 
     // hips sit on the chair seat
     this.hips = new THREE.Group();
-    this.hips.position.y = 0.53;
+    this.hips.position.y = HIPS_SIT;
     this.group.add(this.hips);
 
     // torso: a capsule leaning slightly forward, with a hood bump
@@ -67,11 +70,9 @@ export class Person {
     this.head.add(smile);
 
     // short black hair: one cap that stops above the brow and behind the ears,
-    // with a little lift at the front
-    // the cap covers the top ~40% of the sphere; tilted back so the front edge
-    // sits high on the forehead and the back reaches the nape
-    // cap edge at 0.48π from the top; tilted -0.32 so the front edge lands at
-    // ~0.38π (hairline) and the back edge at ~0.58π (below the ears, on the nape)
+    // with a little lift at the front. The cap covers the top ~48% of a
+    // sphere; tilted -0.32 so the front edge lands on the hairline and the
+    // back edge on the nape.
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.274, 40, 28, 0, Math.PI * 2, 0, Math.PI * 0.48), hair);
     cap.scale.set(1, 1, 1.05);
     cap.position.set(0, 0.03, -0.03);
@@ -102,10 +103,12 @@ export class Person {
       const hand = sphere(0.065, skin, 20);
       hand.position.y = -0.25;
       el.add(hand);
-      this.arms.push({ sh, el });
+      this.arms.push({ sh, el, side });
     }
 
-    // legs: thigh forward, shin down, shoe
+    // legs: thigh, shin, shoe. Local -z is behind the figure, so a negative
+    // hip rotation swings the thigh forward and a positive knee bends the shin back.
+    this.legs = [];
     for (const side of [-1, 1]) {
       const hip = new THREE.Group();
       hip.position.set(side * 0.1, 0.02, 0.02);
@@ -125,22 +128,42 @@ export class Person {
       const sole = rb(0.15, 0.03, 0.25, clay(C.sole, 0.6), 0.012);
       sole.position.set(0, -0.34, 0.05);
       knee.add(sole);
-      hip.rotation.x = -88 * D;
-      knee.rotation.x = 90 * D;
+      this.legs.push({ hip, knee, side });
     }
+    this.pose();
   }
 
-  pose({ type = 1, phase = 0, lookX = 0, lookY = 0, breathe = 0 } = {}) {
-    this.torso.rotation.x = 8 * D + Math.sin(breathe * 1.4) * 0.5 * D;
+  /**
+   * stand: 0 seated at the keyboard, 1 on both feet.
+   * walk:  0 still, 1 full stride; stride is the cycle phase in radians
+   *        (2π per two steps), so tie it to distance travelled.
+   * type:  typing amount while seated; phase drives the finger taps.
+   */
+  pose({ stand = 0, walk = 0, stride = 0, rest = 0, type = 1, phase = 0, lookX = 0, lookY = 0, breathe = 0 } = {}) {
+    const s = stand;
+    const arm = Math.max(stand, rest);      // rest: hands leave the keyboard while still seated
+    const bob = -Math.cos(stride * 2) * 0.018 * walk;
+    this.hips.position.y = lerp(HIPS_SIT, HIPS_STAND + bob, s);
+    this.torso.rotation.x = lerp(8 * D, 3 * D + walk * 4 * D, s) + Math.sin(breathe * 1.4) * 0.5 * D;
+
+    // seated: two-link reach from the shoulder (0.26) and forearm (0.25) to the
+    // keyboard ~0.40 forward and ~0.15 below the shoulder: shoulder 38°, elbow 64°
     const tapL = Math.max(0, Math.sin(phase * 10)) * type;
     const tapR = Math.max(0, Math.sin(phase * 10 + 2.2)) * type;
-    // two-link reach from the shoulder (0.26) and forearm (0.25) to the keyboard,
-    // ~0.40 forward and ~0.15 below the shoulder: shoulder 38° forward, elbow 64°
-    const [L, R] = this.arms;
-    L.sh.rotation.x = -38 * D - tapL * 3 * D; L.sh.rotation.z = 13 * D;    // hands drift inward over the keys
-    R.sh.rotation.x = -38 * D - tapR * 3 * D; R.sh.rotation.z = -13 * D;
-    L.el.rotation.x = -64 * D + tapL * 8 * D;
-    R.el.rotation.x = -64 * D + tapR * 8 * D;
+    for (const { sh, el, side } of this.arms) {
+      const tap = side < 0 ? tapL : tapR;
+      const swing = Math.sin(stride) * 22 * D * walk * -side;   // opposite to the leg on the same side
+      sh.rotation.x = lerp(-38 * D - tap * 3 * D, swing, arm);
+      sh.rotation.z = lerp(-side * 13 * D, -side * 7 * D, arm);
+      el.rotation.x = lerp(-64 * D + tap * 8 * D, -14 * D - walk * 12 * D, arm);
+    }
+    for (const { hip, knee, side } of this.legs) {
+      const ph = stride + (side < 0 ? 0 : Math.PI);
+      const swing = -Math.sin(ph) * 28 * D * walk;                    // forward at ph = π/2
+      const bend = Math.max(0, Math.cos(ph)) * 55 * D * walk;         // lifts the foot mid-swing
+      hip.rotation.x = lerp(-88 * D, swing, s);
+      knee.rotation.x = lerp(90 * D, bend, s);
+    }
     this.head.rotation.y = lookX * 30 * D;
     this.head.rotation.x = -lookY * 12 * D;
     this.neck.rotation.y = lookX * 6 * D;

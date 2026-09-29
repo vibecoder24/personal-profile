@@ -1,8 +1,8 @@
 # Prakhar Goyal — portfolio
 
-A soft-clay Three.js portfolio built on one idea: **assembled, not built**. Every fold starts empty and assembles itself from a library of parts while you watch. The concept, folds and build plan are in [CONCEPT.md](./CONCEPT.md).
+A soft-clay Three.js portfolio built on one idea: **I build spaces**. The site is one house; every fold is a room in it, and a character walks from room to room ahead of the camera. The concept, folds and build plan are in [CONCEPT.md](./CONCEPT.md).
 
-Status: **step 1 of 6**. Fold 1 is a working prototype: a rounded figure coding at a two-monitor desk in a warm corner of a room, headline and call to action on the left, sound behind a toggle.
+Status: the study (fold 1) is built, and the spine of the house is in place: scroll glides the camera from room to room, the figure gets up from the desk and walks through the doorway ahead of it, the light and page colours cross-fade to each room's mood, and only the current room and its two neighbours are resident. Rooms 2 to 7 are grey boxes until their turn in the build order.
 
 ## Run it
 
@@ -23,17 +23,19 @@ Static files only. Deploys to Vercel, Netlify or GitHub Pages with no configurat
 
 ```
 src/
-  main.js        renderer, lights, camera, the fold-1 loop
-  content.js     copy and fold list
-  room.js        the corner: rug, desk, two monitors with scrolling code, wall pieces, plant, chair
-  person.js      the rounded figure: capsule limbs, big head, typing and glancing
-  assembly.js    the assembly engine (tray → arc → snap), kept for later folds
+  main.js        renderer, lights, camera glide, scroll → progress, mood cross-fade, fold copy
+  house.js       the house: shell, room registry, lazy load/dispose, moods, the walk path
+  content.js     profile and the rooms' copy
+  room.js        the study: rug, desk, laptop and big screen, wall pieces, plant, chair
+  greybox.js     the grey placeholder room
+  person.js      the rounded figure: capsule limbs, big head; sits, stands, walks
+  assembly.js    the assembly engine (tray → arc → snap), kept for the design studio
   audio.js       synthesised click and the sound toggle
   util.js        easing and damping helpers
-  styles.css     cream theme, headline and call to action, dot nav, phone rules
+  styles.css     theme, headline and call to action, dot nav, phone rules
+tools/
+  shot.mjs       headless screenshot harness for review frames
 ```
-
-`office.js` (grey product-shot version), `desk.js` and `minifig.js` (toy version) are earlier fold-1 explorations and are not imported.
 
 ## Notes
 

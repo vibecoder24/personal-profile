@@ -67,15 +67,7 @@ export class Room {
     this.group = new THREE.Group();
     const g = this.group;
 
-    // ---- floor and wall: invisible, they only catch shadows
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.16 }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    g.add(floor);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), new THREE.ShadowMaterial({ opacity: 0.1 }));
-    wall.position.set(0, 5, -1.25);
-    wall.receiveShadow = true;
-    g.add(wall);
+    // The floor and the walls belong to the house shell (house.js).
 
     // ---- rug: two flat rounded slabs with an inner border
     const rug = rb(3.6, 0.03, 2.6, clay(C.rug), 0.02);
@@ -235,9 +227,10 @@ export class Room {
     frameIn.rotation.z = -0.1;
     g.add(frameIn);
 
-    // ---- floor plant, big soft leaves
+    // ---- floor plant, big soft leaves, in the back corner past the desk
+    // (the doorway to the next room is in the right wall at mid-depth)
     const plant = new THREE.Group();
-    plant.position.set(2.0, 0, 0.3);
+    plant.position.set(1.95, 0, -0.8);
     g.add(plant);
     const pot = cyl(0.19, 0.15, 0.36, clay(C.pot, 0.8));
     pot.position.y = 0.18;
@@ -317,6 +310,25 @@ export class Room {
     }
     for (const { leaf, a } of this.leaves) leaf.rotation.y = a + Math.sin(time * 0.7 + a) * 0.025;
   }
+
+  /** k = 0 chair faces the desk; k = 1 it has swivelled to face the doorway (+x). */
+  leave(k) {
+    this.chair.rotation.y = SEAT.ry + k * (Math.PI / 2 - SEAT.ry);
+  }
+}
+
+// Where the figure sits: on the chair, facing the desk (world -z).
+const SEAT = { x: 0.2, z: 0.42, ry: Math.PI + 0.15, mode: 'sit' };
+
+/** House entry point for the study. */
+export function build() {
+  const room = new Room();
+  return {
+    group: room.group,
+    spot: { ...SEAT },
+    update: (t, pointer) => room.update(t, pointer),
+    leave: (k) => room.leave(k),
+  };
 }
 
 function leafGeo() {
