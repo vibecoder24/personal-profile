@@ -1,61 +1,72 @@
-# Portfolio concept: "Assembled, not built"
+# Portfolio concept v2: "I build spaces"
 
-Status: agreed. Decisions: Build10x gets its own fold, Location Scout dropped, Foyr first as the origin, fold "You" stays fully toy (no photo).
+Status: agreed direction, layout for sign-off. Fold 1 (the desk) is built and is the style reference for everything below.
 
 ## Thesis
 
-Good products are assembled from a library of proven parts, not built from scratch. That is how Foyr Neo works (catalogue in, layout out), how Build10x ships AI features (modules in, product out), and how the site itself should behave: every fold starts empty and assembles itself from a library while the viewer watches.
+Prakhar builds spaces. In software (Foyr Neo, a tool for designing rooms; Zermit, an agent for permitting real buildings; TripMello, a planner for going places) and in life (wildlife photography, travel). The site is one small world of rooms, each one a project, and a character who walks between them.
 
 ## Tone
 
-Settled after three fold-1 prototypes (toy, then product-shot grey, then this): the register is **soft clay**. Rounded forms, matte materials, a warm cream and orange palette with one accent per fold, soft studio light and long shadows, one detailed corner of a room per fold. A rounded figure with a big head and capsule limbs is the character; it is stylised enough to build from primitives and read as friendly, not as a toy. Copy is plain sans-serif on the left with one call to action; the vignette owns the right two-thirds.
+Soft clay. Rounded forms, matte materials, a warm cream and orange base with one accent colour per room, soft studio light and long shadows. The figure from fold 1 is the character. Copy is plain sans-serif with one call to action per fold. No free camera, no walking controls: scroll moves between rooms, the cursor nudges things, click zooms in.
 
-## Interaction model
+## The world
 
-- **Scroll** moves between folds. Nothing else moves the camera.
-- **Cursor** moves the minifig's head and hands and nudges objects on the current screen. Hover lifts library items; click pops a project card.
-- **Folds are stacked vertically.** Each fold is a screen the minifig sits at. On scroll the minifig hops down to the next screen; the previous screen recedes above.
-- **Library** is part of each fold's screen content. The minifig reaches into it and pulls parts out. A small dot nav on the right edge lists the folds.
-- **Sound** (snap on placement and hop) is on but muted by default, with a toggle in the corner.
+One continuous scene, seen from the same high three-quarter angle throughout. Rooms sit side by side on a floor plan like a dollhouse with the front wall removed. On scroll the camera glides from one room to the next and the character walks through the doorway ahead of it. Rooms not in view are unloaded.
 
-## The folds
+```
+[ Desk ]  →  [ Gallery ]  →  [ Foyr studio ]  →  [ Zermit office ]  →  [ Travel diorama ]  →  [ About ]  →  [ Contact ]
+```
 
-| # | Fold | What assembles | Copy |
-| --- | --- | --- | --- |
-| 1 | Desk | Minifig at a big screen on a chunky console. Name assembles on the screen from letters pulled off a shelf. Head and hands track the cursor. | Name, role line, one sentence, "scroll" hint |
-| 2 | Origin: Foyr Neo | Empty room. Minifig drags sofa, lamp, table, rug, plant from the library and drops them in. Five moves. Then a lighting shift that reads as "render." | Floor plan to photoreal render in minutes, in a browser. Co-founded, led product. |
-| 3 | Zermit / Kelly | A permit assembles from form parts: address card, eligibility card, documents, stamp. | Conversational agent that files residential building permits. |
-| 4 | Eonverse | A storyboard assembles from script pieces: scene, character, location, frame. | Script intelligence and storyboard generation for film. |
-| 5 | TripVault | An itinerary assembles from tickets, hotel, map pin, reminder. | One place for a group trip. Featured in Vibecode 30. |
-| 6 | Build10x | The consultancy as a product: an AI feature assembles from modules (spec, model, eval, UI) onto a client's existing app. RealtyAI and LLM Agent Eval appear as small side builds. | AI product practice. Domain knowledge in, shipped feature out. |
-| 7 | You | The minifig assembles itself from parts: legs, torso, arms, head, hair. Bio beside it. No photo. | Foyr, RealtyAI, Cypress, ISB, Build10x. |
-| 8 | Skills | The full library laid out on a wall. Hover lifts a part and names it. Grouped by colour: 3D, Product, AI, Engineering. | One line. |
-| 9 | Contact | Minifig hops back to the desk. Screen shows the email. | Email, GitHub, LinkedIn, Build10x. |
+## The rooms
 
-Folds 3 to 6 use the same mechanic with a different library, on purpose. By fold 4 the viewer already understands the method, which is the pitch.
+| # | Room | What you see | Interaction | Copy | Leads to |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Desk** (built) | The figure coding at a laptop and a big screen showing a room-design app. | Head follows the cursor. | "Hi, my name is Prakhar." One line. Get in touch. | — |
+| 2 | **Gallery** | A dark, calm room. Wildlife photographs in frames on two walls, a bench, a spotlight per frame. The figure stands looking at one. | Hover lifts a frame's light. Click zooms to the photo with place, species, year. | "I shoot wildlife when I'm not shipping." | Instagram or a photo page |
+| 3 | **Foyr studio** | A bright design studio. An empty room model on a table. The figure drags a sofa, lamp, rug and plant from a catalogue shelf into it; the room then "renders" (lighting shifts to photoreal warmth). | Hover any piece to see its catalogue card. Click the table to replay the assembly. | "Co-founded Foyr. Floor plan to 4K render in a browser, in minutes." | foyr.com |
+| 4 | **Zermit office** | A small city-hall counter. A house model on the desk, a stack of forms, a stamp. The figure slides a permit across; the stamp comes down. | Hover the house to see the address card. Click the stamp: "Approved". | "Zermit: a conversational agent that files residential permits." | Zermit |
+| 5 | **Travel diorama** | A round plinth with a world-map rug. Eight caricature landmarks at souvenir size. A phone with TripMello open leans on the plinth edge. The figure walks among them. | Hover a landmark: it lifts and turns, tag shows place and year. Click: a postcard flips up with one photo and one line. Click the phone: TripMello. | "I go places. Then I built the thing that plans them." | TripMello |
+| 6 | **About** | The figure on a stool under a single lamp, the toolkit laid out on a low table: a 3D cube, a spec sheet, a chip (Cypress), a book (ISB). | Hover an item for its label. | The bio in four sentences. | LinkedIn |
+| 7 | **Contact** | Back at the desk from fold 1, chair turned toward the viewer. Screen shows the email. | — | "Say hello." Email, GitHub, LinkedIn, Build10x. | mailto |
 
-## Build plan
+Landmarks for room 5: Eiffel Tower (Paris), Colosseum (Rome), Big Ben (London), Dubrovnik walls (Croatia), Wat Arun (Bangkok), Matterhorn with a chalet (Switzerland), Golden Gate Bridge (California), Marina Bay Sands (Singapore). Years to be supplied.
 
-Each step ends with screenshots for review before the next starts.
+## Transitions
 
-1. **Minifig and desk.** The character (proportions, face, cursor tracking for head and hands), the console, the big screen, the name assembling from letters. Fold 1 complete on its own.
-2. **The hop.** Vertical fold system, the jump animation, the screen recede, snap sound with mute toggle, dot nav. Two placeholder folds to prove the rhythm.
-3. **Assembly engine.** One generic "library to placement" system: parts lift from a tray, fly to a slot, snap. Fold 2 (Foyr room) built on it, including the render lighting shift.
-4. **Project folds.** Zermit, Eonverse, TripVault, Build10x on the same engine with their own part sets and pop-out cards.
-5. **You, Skills, Contact.** Self-assembly, the library wall, the return to the desk.
-6. **Polish.** Phone layout, reduced motion, load time, copy pass.
+- **Between rooms**: the camera glides sideways; the character walks through a doorway in the shared wall ahead of it. One motion, two to three seconds of scroll.
+- **Into a detail**: click zooms the camera toward the object; copy for that object replaces the room copy. Escape or scroll pulls back.
+- **Mood per room**: the light and the accent colour change as the camera crosses the threshold: cream and orange at the desk, deep grey and warm spots in the gallery, white and blue in the studio, paper and green at the counter, sand and sea on the diorama.
 
-## What each fold looks like
+## Content needed from Prakhar
 
-Fold 1: 3D fills the frame, text sits bottom-left. Fold 2 onward: 3D screen on the right two-thirds, text on the left third, the screen slightly tilted toward the viewer. On phones the screen sits above the text.
+- 12 to 20 wildlife photographs, 1600px on the long side, with place, species and year.
+- Three Foyr Neo screenshots (a plan, the editor, a render).
+- The Zermit product link and one screenshot of the eligibility card.
+- Years for the eight landmarks, and one photo plus one line per landmark for the postcards.
+- The bio in your words.
 
-## Assets
+## Build order
 
-None. Furniture, minifig, form parts, letters are all primitives and canvas textures. Loads instantly, no pipeline. If Foyr renders turn up later they can go on the screens as textures.
+Each step ends with wide and close-up renders for review before the next starts.
+
+1. **World and walk.** Two rooms as grey boxes, the camera glide, the doorway walk, the mood change, lazy loading. Proves the spine.
+2. **Travel diorama.** The landmarks, the plinth, hover and postcard. First real room because it needs no content from you beyond years.
+3. **Foyr studio.** Reuses the assembly engine already in the repo.
+4. **Gallery.** Frames, lighting, zoom to photo. Needs the photographs.
+5. **Zermit office.** Counter, house, stamp.
+6. **About and Contact.** Stool scene, return to the desk.
+7. **Polish.** Phone tier (no shadows, half resolution), reduced motion, load time under three seconds on a mid-range phone, copy pass.
+
+## Performance rules
+
+- One room resident at a time plus its two neighbours; others disposed.
+- Textures: photos as 1024px JPEG with a 128px blur placeholder; everything else is canvas or flat colour.
+- Shadows only from one key light; mobile tier turns them off.
+- Target: under 60 draw calls per room, under 200k triangles in view.
 
 ## Not doing
 
-- Free camera or first-person movement.
-- Loading external 3D models.
-- Long paragraphs anywhere in the 3D folds.
-- Anything that looks like a real LEGO product.
+- Free walking or first-person controls.
+- Photoreal rendering or external engine.
+- Long text inside the 3D scene.

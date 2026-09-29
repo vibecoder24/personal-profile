@@ -26,7 +26,7 @@ export const folds = [
   { id: 'foyr', label: 'Foyr Neo' },
   { id: 'zermit', label: 'Zermit' },
   { id: 'eonverse', label: 'Eonverse' },
-  { id: 'tripvault', label: 'TripVault' },
+  { id: 'tripmello', label: 'TripVault' },
   { id: 'build10x', label: 'Build10x' },
   { id: 'you', label: 'About' },
   { id: 'skills', label: 'Skills' },
