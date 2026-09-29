@@ -20,16 +20,14 @@ export const profile = {
   ],
 };
 
-// Folds, in order. Only `desk` is built so far; the rest are the agreed plan.
+// Rooms, in order (see CONCEPT.md). Only `desk` is built so far.
 export const folds = [
   { id: 'desk', label: 'Start' },
+  { id: 'gallery', label: 'Photography' },
   { id: 'foyr', label: 'Foyr Neo' },
   { id: 'zermit', label: 'Zermit' },
-  { id: 'eonverse', label: 'Eonverse' },
-  { id: 'tripmello', label: 'TripVault' },
-  { id: 'build10x', label: 'Build10x' },
-  { id: 'you', label: 'About' },
-  { id: 'skills', label: 'Skills' },
+  { id: 'travel', label: 'Travel' },
+  { id: 'about', label: 'About' },
   { id: 'contact', label: 'Contact' },
 ];
 

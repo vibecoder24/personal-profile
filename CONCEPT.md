@@ -30,7 +30,7 @@ One continuous scene, seen from the same high three-quarter angle throughout. Ro
 | 6 | **About** | The figure on a stool under a single lamp, the toolkit laid out on a low table: a 3D cube, a spec sheet, a chip (Cypress), a book (ISB). | Hover an item for its label. | The bio in four sentences. | LinkedIn |
 | 7 | **Contact** | Back at the desk from fold 1, chair turned toward the viewer. Screen shows the email. | — | "Say hello." Email, GitHub, LinkedIn, Build10x. | mailto |
 
-Landmarks for room 5: Eiffel Tower (Paris), Colosseum (Rome), Big Ben (London), Dubrovnik walls (Croatia), Wat Arun (Bangkok), Matterhorn with a chalet (Switzerland), Golden Gate Bridge (California), Marina Bay Sands (Singapore). Years to be supplied.
+Landmarks for room 5, arranged around the plinth: Eiffel Tower (Paris), Colosseum (Rome), Big Ben (London), Dubrovnik walls (Croatia), Wat Arun (Bangkok), Matterhorn with a chalet (Switzerland), Golden Gate Bridge (California), Marina Bay Sands (Singapore), Taj Mahal (Agra). At the centre of the plinth, slightly larger, the home marker: Charminar (Hyderabad), which the figure stands beside. Years to be supplied.
 
 ## Transitions
 
