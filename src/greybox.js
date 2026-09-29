@@ -21,9 +21,9 @@ export function build({ index = 1, accent = 0xf29a4a } = {}) {
   const tall = rb(0.7, 1.7 + rnd() * 0.6, 0.4, greyDark, 0.06);
   tall.position.set(1.4 + rnd() * 0.6, tall.geometry.parameters.height / 2, -0.95);
   g.add(tall);
-  // a small table-height block in the middle
+  // a small table-height block front-left, clear of where the figure stands
   const table = rb(0.9, 0.42, 0.6, grey, 0.05);
-  table.position.set(-0.6 + rnd() * 0.6, 0.21, 0.9);
+  table.position.set(-1.6 + rnd() * 0.5, 0.21, 1.3);
   g.add(table);
   // a round thing (plant, lamp, globe)
   const ball = sphere(0.24, grey, 24);
@@ -34,7 +34,7 @@ export function build({ index = 1, accent = 0xf29a4a } = {}) {
   g.add(post);
   // the accent: one small cube on the table
   const cube = rb(0.22, 0.22, 0.22, clay(accent, 0.75), 0.04);
-  cube.position.set(table.position.x + 0.2, 0.53, 0.85);
+  cube.position.set(table.position.x + 0.2, 0.53, 1.25);
   cube.rotation.y = 0.4;
   g.add(cube);
 
