@@ -23,14 +23,18 @@ One continuous scene, seen from the same high three-quarter angle throughout. Ro
 | # | Room | What you see | Interaction | Copy | Leads to |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **Desk** (built) | The figure coding at a laptop and a big screen showing a room-design app. | Head follows the cursor. | "Hi, my name is Prakhar." One line. Get in touch. | — |
-| 2 | **Gallery** | A dark, calm room. Wildlife photographs in frames on two walls, a bench, a spotlight per frame. The figure stands looking at one. | Hover lifts a frame's light. Click zooms to the photo with place, species, year. | "I shoot wildlife when I'm not shipping." | Instagram or a photo page |
+| 2 | **Photo gallery** | A dark, calm room that reads as photography, not art: wildlife prints with white borders on two walls, a spotlight per print, a camera on a tripod in the corner, a big telephoto lens and a camera bag on the bench. The figure stands looking at one print. | Hover lifts a print's light. Click zooms to the photo with place, species, year. | "I shoot wildlife when I'm not shipping." | Instagram or a photo page |
 | 3 | **Foyr studio** | A bright design studio. An empty room model on a table. The figure drags a sofa, lamp, rug and plant from a catalogue shelf into it; the room then "renders" (lighting shifts to photoreal warmth). | Hover any piece to see its catalogue card. Click the table to replay the assembly. | "Co-founded Foyr. Floor plan to 4K render in a browser, in minutes." | foyr.com |
-| 4 | **Zermit office** | A small city-hall counter. A house model on the desk, a stack of forms, a stamp. The figure slides a permit across; the stamp comes down. | Hover the house to see the address card. Click the stamp: "Approved". | "Zermit: a conversational agent that files residential permits." | Zermit |
-| 5 | **Travel diorama** | A round plinth with a world-map rug. Eight caricature landmarks at souvenir size. A phone with TripMello open leans on the plinth edge. The figure walks among them. | Hover a landmark: it lifts and turns, tag shows place and year. Click: a postcard flips up with one photo and one line. Click the phone: TripMello. | "I go places. Then I built the thing that plans them." | TripMello |
+| 4 | **Zermit construction site** | A half-built house: framed walls, a roof truss half on, a scaffold, a small crane, a cement mixer, bricks, a wheelbarrow, a site fence. The figure in a hard hat holding a rolled plan. On the fence, a board with the permit pinned to it, stamped APPROVED in red. | Hover the house: it grows a floor. Click the board: the stamp comes down. | "Zermit files the permit so the build can start. A conversational agent for residential permitting." | Zermit |
+| 5 | **Travel: departure** | A plinth that reads as travel from across the room: a short runway with a chunky plane taking off, a sticker-covered suitcase, a passport and boarding pass, a globe. Along the runway edge, the caricature landmarks stand like a skyline of everywhere visited, Charminar at the runway's start as home. The figure stands by the suitcase, phone in hand, the TripMello app large enough to read on the screen. | Click the phone: zoom to the app. Hover a landmark: it lifts and turns with place and year. Click: a postcard flips up. | "I travel a lot. So I built TripMello, one place for a group trip." | TripMello |
 | 6 | **About** | The figure on a stool under a single lamp, the toolkit laid out on a low table: a 3D cube, a spec sheet, a chip (Cypress), a book (ISB). | Hover an item for its label. | The bio in four sentences. | LinkedIn |
 | 7 | **Contact** | Back at the desk from fold 1, chair turned toward the viewer. Screen shows the email. | — | "Say hello." Email, GitHub, LinkedIn, Build10x. | mailto |
 
 Landmarks for room 5, arranged around the plinth: Eiffel Tower (Paris), Colosseum (Rome), Big Ben (London), Dubrovnik walls (Croatia), Wat Arun (Bangkok), Matterhorn with a chalet (Switzerland), Golden Gate Bridge (California), Marina Bay Sands (Singapore), Taj Mahal (Agra). At the centre of the plinth, slightly larger, the home marker: Charminar (Hyderabad), which the figure stands beside. Years to be supplied.
+
+### The glance test
+
+Every room must say what the project is before any text is read. The checks: Photo gallery = camera and prints. Foyr = a room being furnished. Zermit = a house being built, with paperwork. Travel = plane, suitcase, passport, landmarks, phone with the app. If a room fails this in a wide render, it gets reworked before anything else.
 
 ## Transitions
 
@@ -51,10 +55,10 @@ Landmarks for room 5, arranged around the plinth: Eiffel Tower (Paris), Colosseu
 Each step ends with wide and close-up renders for review before the next starts.
 
 1. **World and walk.** Two rooms as grey boxes, the camera glide, the doorway walk, the mood change, lazy loading. Proves the spine.
-2. **Travel diorama.** The landmarks, the plinth, hover and postcard. First real room because it needs no content from you beyond years.
-3. **Foyr studio.** Reuses the assembly engine already in the repo.
-4. **Gallery.** Frames, lighting, zoom to photo. Needs the photographs.
-5. **Zermit office.** Counter, house, stamp.
+2. **Travel: departure.** Runway, plane, suitcase, passport, globe, the landmarks, the phone with the app. First real room because it needs no content from you beyond years and the app screenshot.
+3. **Zermit construction site.** House under construction, site fence, permit board, stamp.
+4. **Foyr studio.** Reuses the assembly engine already in the repo.
+5. **Photo gallery.** Prints, tripod, lens, lighting, zoom to photo. Needs the photographs.
 6. **About and Contact.** Stool scene, return to the desk.
 7. **Polish.** Phone tier (no shadows, half resolution), reduced motion, load time under three seconds on a mid-range phone, copy pass.
 
