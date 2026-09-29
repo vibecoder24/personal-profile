@@ -26,7 +26,7 @@ The whole site is Prakhar's house, seen from the same high three-quarter angle t
 | 1 | **Study** (built) | The figure coding at a laptop and a big screen showing a room-design app. | Head follows the cursor. | "Hi, my name is Prakhar." One line. Get in touch. | — |
 | 2 | **Living room** | A calm living room that reads as a photographer's: wildlife prints with white borders on the wall above a sofa, a spotlight per print, a camera on a tripod by the window, a telephoto lens and a camera bag on the coffee table. The figure stands looking at one print. | Hover lifts a print's light. Click zooms to the photo with place, species, year. | "I shoot wildlife when I'm not shipping." | Instagram or a photo page |
 | 3 | **Design studio** | A bright workroom. An empty room model on a table. The figure drags a sofa, lamp, rug and plant from a catalogue shelf into it; the model then "renders" (lighting shifts to photoreal warmth). | Hover any piece to see its catalogue card. Click the table to replay the assembly. | "Co-founded Foyr. Floor plan to 4K render in a browser, in minutes." | foyr.com |
-| 4 | **Room under renovation** | A room mid-build: one wall stripped to studs, a ladder, paint cans, a drop cloth, a new window frame leaning on the wall, tools on a sawhorse, a wheelbarrow of debris. Taped inside the window, the permit, stamped APPROVED in red, the way US cities require. The figure in a hard hat holding a rolled plan. | Hover the stud wall: drywall panels snap on. Click the permit: the stamp comes down. | "Every renovation starts with a permit. Zermit is the agent that files it." | Zermit |
+| 4 | **Room under renovation** | A room mid-build, nothing more: one wall stripped to studs, a ladder, paint cans, a drop cloth, a new window frame leaning on the wall, tools on a sawhorse, a wheelbarrow of debris, a rolled plan on the floor. The figure in a hard hat, measuring the wall. | The Zermit story is in the details, not on the wall. Hover the stud wall: drywall panels snap on. Hover the rolled plan: it unrolls to show the floor plan. Click it: a card explains that every renovation starts with a permit, and that Zermit is the agent that files it, with the link. | "Rooms don't build themselves." | Zermit, from the plan card only |
 | 5 | **Traveller's room** | A bedroom that reads as travel at a glance: an open suitcase on the bed, half packed. A wall map with pins and string between them. Shelves of souvenir landmarks, the caricatures at souvenir size, Charminar in the middle as home. A globe on the desk, boarding passes, a backpack by the door. On the nightstand, a phone with TripMello open, unlabelled and small. The figure sits on the bed folding a shirt into the suitcase. | Hover a souvenir: it lifts and turns with place and year. Click: a postcard flips up with one photo and one line. Hover the map: the pins light in the order visited. | "I travel a lot. Somewhere along the way I built an app for it." | TripMello, from the phone only |
 | 6 | **Reading corner** | An armchair under a single lamp, a low table with the toolkit laid out: a 3D cube, a spec sheet, a chip (Cypress), a book (ISB). The figure in the chair. | Hover an item for its label. | The bio in four sentences. | LinkedIn |
 | 7 | **Study, again** | Back at the desk from fold 1, chair turned toward the viewer. Screen shows the email. | — | "Say hello." Email, GitHub, LinkedIn, Build10x. | mailto |
@@ -35,7 +35,9 @@ Souvenirs for room 5: Eiffel Tower (Paris), Colosseum (Rome), Big Ben (London), 
 
 ### The glance test
 
-Every room must say what it is before any text is read, and must still be a room in the house. The checks: Living room = camera and prints. Design studio = a room being furnished. Renovation = studs, ladder, paint, permit in the window. Traveller's room = suitcase, map, souvenirs, globe. Product links stay quiet: a screen, a phone, a document, never a logo on the wall. If a room fails this in a wide render, it gets reworked before anything else.
+Every room must say what it is before any text is read, and must still be a room in the house. The checks: Living room = camera and prints. Design studio = a room being furnished. Renovation = studs, ladder, paint. Traveller's room = suitcase, map, souvenirs, globe.
+
+Two layers, always. The **wide view** shows a room and nothing that needs reading. The **detail layer** is where the product story lives: hover an object for a one-line label, click it for a card with two sentences and a link. Product links stay in that layer. Never a logo, a permit, or a screenshot on the wall. If a room fails the wide-view test in a render, it gets reworked before anything else.
 
 ## Transitions
 
@@ -57,7 +59,7 @@ Each step ends with wide and close-up renders for review before the next starts.
 
 1. **World and walk.** Two rooms as grey boxes, the camera glide, the doorway walk, the mood change, lazy loading. Proves the spine.
 2. **Traveller's room.** Bed, suitcase, map with pins, souvenir shelf with the ten landmarks, globe, backpack, the phone. First real room because it needs no content from you beyond years.
-3. **Room under renovation.** Stud wall, ladder, paint, window with the permit, stamp.
+3. **Room under renovation.** Stud wall, ladder, paint, sawhorse, the rolled plan with its card.
 4. **Design studio.** Reuses the assembly engine already in the repo.
 5. **Living room.** Prints, tripod, lens, lighting, zoom to photo. Needs the photographs.
 6. **Reading corner and the return to the study.**
