@@ -27,16 +27,16 @@ export const rooms = [
     cta: { label: 'Get in touch', href: `mailto:${profile.email}` },
   },
   {
-    id: 'gallery', label: 'Photography',
-    headline: 'I shoot wildlife when I’m not shipping.',
-    line: '[One line about where the photographs come from.]',
-    cta: { label: '[See the photos]', href: '#' },
-  },
-  {
     id: 'foyr', label: 'Foyr Neo',
     headline: 'Co-founded Foyr.',
     line: 'Floor plan to 4K render in a browser, in minutes.',
     cta: { label: 'Visit foyr.com', href: 'https://foyr.com' },
+  },
+  {
+    id: 'gallery', label: 'Photography',
+    headline: 'I shoot wildlife when I’m not shipping.',
+    line: '[One line about where the photographs come from.]',
+    cta: { label: '[See the photos]', href: '#' },
   },
   {
     id: 'zermit', label: 'Zermit',

@@ -65,12 +65,14 @@ scene.add(person.group);
 const N = rooms.length;
 document.documentElement.style.setProperty('--rooms', N);
 const overlay = document.getElementById('overlay');
-const foldEls = rooms.map((r) => {
+const foldEls = rooms.map((r, i) => {
   const s = document.createElement('section');
-  s.className = 'fold';
+  s.className = 'fold' + (i === 0 ? ' fold-hero' : '');
   s.dataset.fold = r.id;
   const cta = r.cta ? `<a class="cta" href="${r.cta.href}"${r.cta.href === '#' ? ' aria-disabled="true"' : ''}>${r.cta.label}</a>` : '';
-  s.innerHTML = `<div class="copy"><h1>${r.headline}</h1><p>${r.line}</p>${cta}</div>`;
+  // only the study gets the big headline; every other room keeps its copy quiet
+  const heading = i === 0 ? `<h1>${r.headline}</h1>` : `<h2>${r.headline}</h2>`;
+  s.innerHTML = `<div class="copy">${heading}<p>${r.line}</p>${cta}</div>`;
   overlay.appendChild(s);
   return s;
 });

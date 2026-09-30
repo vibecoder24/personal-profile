@@ -45,7 +45,11 @@ a { color: inherit; }
 .fold { position: absolute; inset: 0; padding: 0 var(--gutter); display: flex; align-items: center; opacity: 0; will-change: opacity, transform; }
 .copy { pointer-events: auto; max-width: 40vw; }
 h1 { font-size: clamp(40px, 4.2vw, 62px); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 18px; text-wrap: balance; }
+/* rooms after the study: a quiet heading, the room does the talking */
+.fold h2 { font-size: clamp(18px, 1.5vw, 22px); line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 10px; max-width: 30ch; }
 .fold p { font-size: clamp(15px, 1.15vw, 18px); line-height: 1.5; color: var(--muted); margin: 0 0 30px; max-width: 34ch; }
+.fold:not(.fold-hero) p { font-size: clamp(14px, 1vw, 16px); margin-bottom: 20px; }
+.fold:not(.fold-hero) .cta { font-size: 13px; padding: 10px 18px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
 .cta {
   display: inline-block; background: var(--orange); color: #fff; text-decoration: none; font-weight: 700; font-size: 15px;
   padding: 14px 26px; border-radius: 999px; box-shadow: 0 10px 24px rgba(242, 154, 74, 0.35); transition: transform 0.15s, background 0.15s;
