@@ -80,7 +80,7 @@ const hudName = document.getElementById('hud-name');
 const playBtn = document.getElementById('play');
 const panel = document.getElementById('panel');
 const panelModes = document.getElementById('panel-modes');
-const panelCaption = document.getElementById('panel-caption');
+const caption = document.getElementById('caption');
 const curtain = document.getElementById('curtain');
 document.getElementById('panel-reset').addEventListener('click', () => playing?.reset?.());
 document.getElementById('panel-exit').addEventListener('click', () => exitPlay());
@@ -112,6 +112,9 @@ function showRoom(i) {
   hudName.textContent = r.hud;
   dotEls.forEach((a, j) => a.classList.toggle('on', j === i));
   playBtn.hidden = !house.rooms[i].inst?.play;
+  // the one line a room gets to say, on the frame and in play mode alike
+  caption.hidden = !r.caption;
+  caption.innerHTML = r.caption ? r.caption + (r.link ? ` <a href="${r.link.href}" target="_blank" rel="noopener">${r.link.label} ↗</a>` : '') : '';
   // rooms may load a moment after the cut; re-check once ready
   if (!house.rooms[i].inst) setTimeout(() => { if (view === i) playBtn.hidden = !house.rooms[i].inst?.play; }, 400);
 }
@@ -158,12 +161,11 @@ function enterPlay() {
   const inst = house.rooms[view].inst;
   if (!inst?.play || playing) return;
   playing = inst.play; playInst = inst;
-  const info = { ...(rooms[view].play || {}), ...playing.enter() };
+  const info = playing.enter();
   document.body.classList.add('playing');
   document.body.style.overflow = 'hidden';
   panel.hidden = false;
   playBtn.hidden = true;
-  panelCaption.innerHTML = info.caption + (info.link ? ` <a href="${info.link.href}" target="_blank" rel="noopener">${info.link.label} ↗</a>` : '');
   panelModes.innerHTML = '';
   for (const m of info.modes) {
     const b = document.createElement('button');
@@ -241,14 +243,14 @@ function frame() {
 
   // the figure is parked at the room's spot; seated and typing in the study
   fig = house.figure(view);
-  person.group.position.set(fig.x, 0, fig.z);
+  person.group.position.set(fig.x, fig.y ?? 0, fig.z);
   person.group.rotation.y = fig.ry;
   if (t > nextGlance) { glanceUntil = t + 1.6; nextGlance = t + 7 + Math.random() * 6; }
   const glancing = t < glanceUntil && fig.type > 0.5;
   const lookScale = 0.5 - 0.3 * fig.stand;
   look.x = damp(look.x, glancing ? -1.1 : pointer.x * lookScale, glancing ? 6 : 4, dt);
   look.y = damp(look.y, glancing ? -0.2 : pointer.y * lookScale * 0.8, glancing ? 6 : 4, dt);
-  person.pose({ stand: fig.stand, walk: 0, stride: 0, rest: 0, type: fig.type * (glancing ? 0.2 : 1), phase: t, lookX: look.x, lookY: look.y, breathe: t });
+  person.pose({ stand: fig.stand, walk: 0, stride: 0, rest: 0, type: fig.type * (glancing ? 0.2 : 1), lounge: fig.lounge ?? 0, phase: t, lookX: look.x, lookY: look.y, breathe: t });
   house.update(t, pointer, view);
 
   // camera and lights sit on the current frame

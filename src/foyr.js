@@ -78,13 +78,36 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
   const mullion = rb(0.04, 1.1, 0.03, white, 0.01); mullion.position.set(-1.2, 1.75, -1.17); g.add(mullion);
   const sill = rb(1.8, 0.05, 0.14, white, 0.015); sill.position.set(-1.2, 1.08, -1.16); g.add(sill);
   const skirting = rb(6, 0.1, 0.03, white, 0.01); skirting.position.set(0, 0.05, -1.235); g.add(skirting);
-  const sheet = (w, h, x, y, rot, variant) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: planTexture(w / h, variant), roughness: 0.95 }));
-    m.position.set(x, y, -1.235); m.rotation.z = rot; m.receiveShadow = true; g.add(m);
-    const pin = sphere(0.02, clay(0xd64b5a, 0.5), 12); pin.position.set(x, y + h / 2 - 0.03, -1.21); g.add(pin);
+
+  // curtains: a rod above the window with a soft panel drawn back to each side
+  const CURTAIN = 0xe9a86a;
+  const rod = cyl(0.016, 0.016, 2.3, ink, 12); rod.rotation.z = Math.PI / 2; rod.position.set(-1.2, 2.52, -1.1); g.add(rod);
+  for (const s of [-1, 1]) {
+    const finial = sphere(0.035, ink, 12); finial.position.set(-1.2 + s * 1.15, 2.52, -1.1); g.add(finial);
+    const cx = -1.2 + s * 0.95;
+    const panel = rb(0.3, 1.62, 0.1, clay(CURTAIN, 0.9), 0.05); panel.position.set(cx, 1.71, -1.12); g.add(panel);
+    // three soft folds down the front of the panel
+    for (const f of [-1, 0, 1]) { const fold = cyl(0.045, 0.045, 1.58, clay(CURTAIN, 0.9), 12); fold.position.set(cx + f * 0.095, 1.71, -1.07); g.add(fold); }
+    // a tieback holds it open
+    const tie = rb(0.34, 0.05, 0.14, clay(0xd9a86c, 0.8), 0.02); tie.position.set(cx, 1.15, -1.1); g.add(tie);
+  }
+
+  // paintings: a big landscape over the sofa, a small one by the lamp. Wood frame, canvas inset.
+  const painting = (w, h, x, y, variant) => {
+    const frame = rb(w + 0.08, h + 0.08, 0.04, wood, 0.01); frame.position.set(x, y, -1.225); g.add(frame);
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: artTexture(w / h, variant), roughness: 0.9 }));
+    art.position.set(x, y, -1.2); g.add(art);
   };
-  sheet(0.6, 0.42, 1.15, 1.9, -0.03, 0);
-  sheet(0.36, 0.48, 1.8, 1.72, 0.05, 1);
+  painting(1.1, 0.7, 0.3, 1.82, 0);
+  painting(0.42, 0.52, 2.2, 1.3, 1);
+
+  // the designer's drawing, pinned to the side wall by the door
+  const sheet = (w, h, z, y, rot, variant) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: planTexture(w / h, variant), roughness: 0.95 }));
+    m.position.set(2.975, y, z); m.rotation.set(0, -Math.PI / 2, rot); m.receiveShadow = true; g.add(m);
+    const pin = sphere(0.02, clay(0xd64b5a, 0.5), 12); pin.position.set(2.955, y + h / 2 - 0.03, z); g.add(pin);
+  };
+  sheet(0.6, 0.42, -0.5, 1.75, -0.03, 0);
   // a rolled plan and a tape measure by the wall: the designer's things
   const roll = cyl(0.04, 0.04, 0.8, clay(0xf7f2ea, 0.9), 16); roll.position.set(2.7, 0.4, -0.95); roll.rotation.z = 0.2; g.add(roll);
   const band = cyl(0.043, 0.043, 0.04, clay(accent, 0.7), 16); band.position.set(2.67, 0.55, -0.95); band.rotation.z = 0.2; g.add(band);
@@ -103,6 +126,15 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
     return { mesh, from, to, fromRot: new THREE.Euler(0, -0.6 + i * 0.25, 0), toRot: new THREE.Euler(0, 0, 0) };
   });
   const assembly = new Assembly(g, parts, { delay: 0, step: 0.22, duration: 0.55, arc: 0.9 });
+  const sofaMesh = parts[1].mesh;
+  // the designer sits on the left cushion and goes wherever the sofa goes: in on the
+  // delivery, and around the room when it is dragged. Hips ride 0.11 below the group
+  // origin so they land on the seat (0.42 high, HIPS_SIT is 0.53).
+  const seatOff = new THREE.Vector3(-0.42, 0, 0.02), _seat = new THREE.Vector3();
+  const seatSpot = () => {
+    _seat.copy(seatOff).applyEuler(sofaMesh.rotation).add(sofaMesh.position);
+    return { x: _seat.x, y: _seat.y - 0.11, z: _seat.z, ry: sofaMesh.rotation.y, mode: 'sit', type: 0, lounge: 1 };
+  };
   const tinted = [];
   for (const p of parts) p.mesh.traverse((o) => { if (o.userData.tint) tinted.push(o); });
 
@@ -148,8 +180,8 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
   }
   const play = {
     get dragging() { return !!held; },
-    // where the Play button sits: over the middle of the room, chest height
-    anchor: [0.3, 1.3, 0.3],
+    // where the Play button sits: over the coffee table, clear of the figure on the sofa
+    anchor: [1.2, 0.5, 1.05],
     enter() {
       playing = true;
       assembly.time = assembly.total; assembly.update(0);
@@ -193,9 +225,9 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
 
   return {
     group: g,
-    // the designer stands by the window end, facing into the room
-    spot: { x: -2.2, z: 1.25, ry: Math.PI / 2 - 0.25, mode: 'stand' },
-    // the wide shot: the whole room in frame, designer at the left, lamp at the right
+    // the designer sits on the sofa, wherever it is right now
+    get spot() { return seatSpot(); },
+    // the wide shot: the whole room in frame, window at the left, lamp at the right
     camera: { pos: [1.3, 3.1, 6.6], look: [-0.35, 0.75, 0.15] },
     play,
     /** local = frame offset: 0 while this room is on screen. */
@@ -216,6 +248,36 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
     },
     dispose() { for (const o of tinted) o.material.dispose(); plan.material.map.dispose(); },
   };
+}
+
+/** A soft painting: 0 = hills under a low sun, 1 = a still life of arcs. No words. */
+function artTexture(aspect, variant) {
+  const H = 512, W = Math.round(H * aspect);
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  if (variant === 0) {
+    const sky = x.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#fbe7c8'); sky.addColorStop(1, '#f6d3a6');
+    x.fillStyle = sky; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#f29a4a'; x.beginPath(); x.arc(W * 0.68, H * 0.38, H * 0.16, 0, Math.PI * 2); x.fill();
+    const hill = (cx, cy, r, col) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, r, r * 0.55, 0, 0, Math.PI * 2); x.fill(); };
+    hill(W * 0.2, H * 0.95, W * 0.5, '#8fbf7a');
+    hill(W * 0.85, H * 1.0, W * 0.45, '#6fa863');
+    hill(W * 0.5, H * 1.12, W * 0.55, '#4f8d52');
+    x.fillStyle = '#2f5d46';
+    for (const [tx, ty, s] of [[0.3, 0.72, 1], [0.36, 0.74, 0.8], [0.72, 0.8, 1.1]]) { x.beginPath(); x.moveTo(W * tx, H * (ty - 0.16 * s)); x.lineTo(W * tx - 22 * s, H * ty); x.lineTo(W * tx + 22 * s, H * ty); x.fill(); }
+  } else {
+    x.fillStyle = '#f4ede0'; x.fillRect(0, 0, W, H);
+    const arc = (cx, cy, r, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, Math.PI, 0); x.fill(); };
+    arc(W * 0.5, H * 0.78, W * 0.42, '#4f6fa8');
+    arc(W * 0.5, H * 0.78, W * 0.3, '#f2b45a');
+    arc(W * 0.5, H * 0.78, W * 0.17, '#f4ede0');
+    x.fillStyle = '#2a2d36'; x.fillRect(W * 0.1, H * 0.78, W * 0.8, 6);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
 }
 
 /** A drafted floor plan: walls, a door swing, a few furniture outlines. */

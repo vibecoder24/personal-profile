@@ -139,9 +139,10 @@ export class Person {
    *        (2π per two steps), so tie it to distance travelled.
    * type:  typing amount while seated; phase drives the finger taps.
    */
-  pose({ stand = 0, walk = 0, stride = 0, rest = 0, type = 1, phase = 0, lookX = 0, lookY = 0, breathe = 0 } = {}) {
+  pose({ stand = 0, walk = 0, stride = 0, rest = 0, type = 1, lounge = 0, phase = 0, lookX = 0, lookY = 0, breathe = 0 } = {}) {
     const s = stand;
     const arm = Math.max(stand, rest);      // rest: hands leave the keyboard while still seated
+    // lounge: seated on a sofa, upper arms hanging, forearms folded so the hands rest on the thighs
     const bob = -Math.cos(stride * 2) * 0.018 * walk;
     this.hips.position.y = lerp(HIPS_SIT, HIPS_STAND + bob, s);
     this.torso.rotation.x = lerp(8 * D, 3 * D + walk * 4 * D, s) + Math.sin(breathe * 1.4) * 0.5 * D;
@@ -153,9 +154,9 @@ export class Person {
     for (const { sh, el, side } of this.arms) {
       const tap = side < 0 ? tapL : tapR;
       const swing = Math.sin(stride) * 22 * D * walk * -side;   // opposite to the leg on the same side
-      sh.rotation.x = lerp(-38 * D - tap * 3 * D, swing, arm);
-      sh.rotation.z = lerp(-side * 13 * D, -side * 7 * D, arm);
-      el.rotation.x = lerp(-64 * D + tap * 8 * D, -14 * D - walk * 12 * D, arm);
+      sh.rotation.x = lerp(lerp(-38 * D - tap * 3 * D, 4 * D, lounge), swing, arm);
+      sh.rotation.z = lerp(lerp(-side * 13 * D, -side * 10 * D, lounge), -side * 7 * D, arm);
+      el.rotation.x = lerp(lerp(-64 * D + tap * 8 * D, -96 * D, lounge), -14 * D - walk * 12 * D, arm);
     }
     for (const { hip, knee, side } of this.legs) {
       const ph = stride + (side < 0 ? 0 : Math.PI);

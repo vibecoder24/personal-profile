@@ -165,8 +165,9 @@ export class House {
   // ------------------------------------------------------------ the walk
   /** Where the figure rests in room i, in world space. */
   spot(i) {
+    // a room's spot may be a getter that moves (the studio's designer rides the sofa)
     const s = this.rooms[i]?.inst?.spot ?? { x: 0.0, z: 0.5, ry: 0.35, mode: 'stand' };
-    return { x: s.x + i * W, z: s.z, ry: s.ry, mode: s.mode };
+    return { x: s.x + i * W, y: s.y ?? 0, z: s.z, ry: s.ry, mode: s.mode, type: s.type, lounge: s.lounge ?? 0 };
   }
 
   /** The curve from room i's spot, through the doorway, to room i+1's spot. */
@@ -193,7 +194,7 @@ export class House {
   /** Figure placement for the frame on screen: parked at that room's spot. */
   figure(i) {
     const s = this.spot(clamp(Math.round(i), 0, this.count - 1));
-    return { x: s.x, z: s.z, ry: s.ry, stand: s.mode === 'sit' ? 0 : 1, walk: 0, stride: 0, type: s.mode === 'sit' ? 1 : 0, room: Math.round(i), leave: 0 };
+    return { x: s.x, y: s.y, z: s.z, ry: s.ry, stand: s.mode === 'sit' ? 0 : 1, walk: 0, stride: 0, type: s.type ?? (s.mode === 'sit' ? 1 : 0), lounge: s.lounge, room: Math.round(i), leave: 0 };
   }
 
   /** The walk, kept for reference; frames now cut instead of walking. */
