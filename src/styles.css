@@ -58,6 +58,10 @@ body.playing #scroller { pointer-events: none; }
   box-shadow: 0 10px 26px rgba(242, 154, 74, 0.4); transition: transform 0.15s, background 0.15s;
 }
 .playbtn:hover { transform: translateX(-50%) translateY(-2px); background: var(--orange-deep); }
+/* anchored to a point in the room: centred on it, with a soft pulse to say "press me" */
+.playbtn.anchored { bottom: auto; transform: translate(-50%, -50%); animation: beckon 1.8s ease-in-out infinite; }
+.playbtn.anchored:hover { transform: translate(-50%, -54%); animation: none; }
+@keyframes beckon { 0%, 100% { box-shadow: 0 10px 26px rgba(242, 154, 74, 0.4), 0 0 0 0 rgba(242, 154, 74, 0.45); } 60% { box-shadow: 0 10px 26px rgba(242, 154, 74, 0.4), 0 0 0 16px rgba(242, 154, 74, 0); } }
 .playbtn .tri { width: 0; height: 0; border-style: solid; border-width: 7px 0 7px 12px; border-color: transparent transparent transparent #fff; }
 .playbtn[hidden] { display: none; }
 

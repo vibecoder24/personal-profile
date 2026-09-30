@@ -268,18 +268,39 @@ function frame() {
     camera.lookAt(camNow.look);
     camLook.copy(camNow.look);
   } else {
-    camPos.copy(base.pos);
+    // a room may frame itself (room-local pos/look); phones pull back the same way the default does
+    const rc = house.rooms[view].inst?.camera;
+    if (rc) {
+      camPos.set(rc.pos[0], rc.pos[1], rc.pos[2]);
+      camLook.set(rc.look[0], rc.look[1], rc.look[2]);
+      if (innerWidth < 820) { camPos.z += 2.2; camPos.y += 0.3; camLook.y += 0.3; }
+    } else {
+      camPos.copy(base.pos);
+      camLook.copy(base.look);
+    }
     camPos.x += dx + pointer.x * 0.2;
     camPos.y -= pointer.y * 0.1;
     camera.position.copy(camPos);
-    camLook.copy(base.look); camLook.x += dx;
+    camLook.x += dx;
     camera.lookAt(camLook);
+  }
+
+  // the Play button sits in the scene, over the room, where the room says
+  if (!playBtn.hidden) {
+    const a = house.rooms[view].inst?.play?.anchor;
+    if (a) {
+      anchorV.set(a[0] + dx, a[1], a[2]).project(camera);
+      playBtn.style.left = `${((anchorV.x + 1) / 2 * 100).toFixed(2)}%`;
+      playBtn.style.top = `${((1 - anchorV.y) / 2 * 100).toFixed(2)}%`;
+      playBtn.classList.add('anchored');
+    } else playBtn.classList.remove('anchored');
   }
 
   renderer.render(scene, camera);
   if (!booted && house.ready(0)) { booted = true; document.getElementById('loader').classList.add('done'); }
   requestAnimationFrame(frame);
 }
+const anchorV = new THREE.Vector3();
 requestAnimationFrame(frame);
 
 window.__portfolio = {
