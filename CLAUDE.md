@@ -6,8 +6,11 @@ Read `CONCEPT.md` first. It is the agreed design: one house, seven rooms, a char
 
 - Branch: `claude/charming-meitner-c5ce93`. Push there.
 - Fold 1 (the study) is built and approved: `src/room.js`, `src/person.js`, `src/main.js`.
-- Step 1, the spine, is built: `src/house.js` (shell, lazy room loading, moods, the walk path), `src/greybox.js` (placeholder rooms 2 to 7), scroll-driven camera in `src/main.js`, sit/stand/walk poses in `src/person.js`. Awaiting review.
-- Next: step 2 in `CONCEPT.md`, the traveller's room. A room module exports `build({ index, accent })` returning `{ group, spot, update?, leave?, dispose? }`; register it in `registry` in `src/house.js`. Then the rooms in the order listed there.
+- Step 1, the spine, is built: `src/house.js` (shell, lazy room loading, moods, the walk path), `src/greybox.js` (placeholder rooms), scroll-driven camera in `src/main.js`, sit/stand/walk poses in `src/person.js`.
+- Room order is now study, Foyr studio, living room, renovation, traveller's room, reading corner, contact (`rooms` in `src/content.js`). Only the study keeps the big h1; other folds get a small h2.
+- Room two, the design studio, is built: `src/foyr.js`. Scroll-driven assembly (pieces fly from the shelf into the model as the camera glides in) and a "render" (spot + colour) as it settles. A room's `update(t, pointer, local)` receives `local = fCam - index`.
+- Open question from the user: "navigation is to be top to bottom". Unclear whether that means the rooms should stack vertically (camera moving down, like floors) or only the nav. Ask before changing the layout.
+- Next: the remaining rooms in `CONCEPT.md` order (traveller's room, renovation, living room, reading corner, contact). A room module exports `build({ index, accent })` returning `{ group, spot, update?, leave?, dispose? }`; register it in `registry` in `src/house.js`.
 
 ## Rules that came from review, keep them
 
