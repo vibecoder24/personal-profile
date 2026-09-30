@@ -12,7 +12,9 @@ Soft clay. Rounded forms, matte materials, a warm cream and orange base with one
 
 ## The world: one house
 
-The whole site is Prakhar's house, seen from the same high three-quarter angle throughout, like a dollhouse with the front wall removed. Every fold is a room in it. On scroll the camera glides from room to room and the character walks through the doorway ahead of it. Rooms not in view are unloaded.
+The whole site is Prakhar's house, seen from the same high three-quarter angle throughout, like a dollhouse with the front wall removed. Every frame is a room in it. Scrolling snaps from frame to frame with a hard vertical wipe, like levels in a game: no glide, no walking. The figure is already in each room when the frame lands. Rooms not in view are unloaded.
+
+There is no text on the frames. A small HUD chip names the room; rooms that can be played show a Play button. In play mode the room takes the pointer (drag, flip views, reset) and one short caption carries the fact that matters and the link.
 
 ```
 [ Study ]  →  [ Living room ]  →  [ Design studio ]  →  [ Room under renovation ]  →  [ Traveller's room ]  →  [ Reading corner ]  →  [ Study, again ]

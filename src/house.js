@@ -114,9 +114,9 @@ export class House {
     });
   }
 
-  /** Rooms get the camera's progress relative to them: <0 before, 0 arrived, 1 left. */
-  update(t, pointer, fCam = 0) {
-    for (const r of this.rooms) r.inst?.update?.(t, pointer, fCam - r.i);
+  /** Rooms get the frame index relative to them: 0 on screen, otherwise off. */
+  update(t, pointer, view = 0) {
+    for (const r of this.rooms) r.inst?.update?.(t, pointer, view - r.i);
   }
 
   // ------------------------------------------------------------ the shell
@@ -190,8 +190,14 @@ export class House {
     return i + smooth((f - i - CAMERA_START) / CAMERA_SPAN);
   }
 
-  /** Figure placement and pose amounts for scroll progress f. */
-  figure(f) {
+  /** Figure placement for the frame on screen: parked at that room's spot. */
+  figure(i) {
+    const s = this.spot(clamp(Math.round(i), 0, this.count - 1));
+    return { x: s.x, z: s.z, ry: s.ry, stand: s.mode === 'sit' ? 0 : 1, walk: 0, stride: 0, type: s.mode === 'sit' ? 1 : 0, room: Math.round(i), leave: 0 };
+  }
+
+  /** The walk, kept for reference; frames now cut instead of walking. */
+  figureWalking(f) {
     const i = clamp(Math.floor(f), 0, this.count - 1);
     const frac = clamp(f - i, 0, 1);
     const parked = (s, room) => ({ x: s.x, z: s.z, ry: s.ry, stand: s.mode === 'sit' ? 0 : 1, walk: 0, stride: 0, type: s.mode === 'sit' ? 1 : 0, room, leave: 0 });

@@ -1,5 +1,7 @@
 // ---------------------------------------------------------------------------
 // All copy lives here. Anything in [square brackets] is unverified; replace it.
+// The frames carry no text; the only words are the HUD room names, the nav
+// labels and, in play mode, one caption per playable room.
 // ---------------------------------------------------------------------------
 
 export const profile = {
@@ -7,7 +9,6 @@ export const profile = {
   first: 'Prakhar',
   role: 'Product · 3D · AI',
   location: 'Hyderabad, IN',
-  line: 'I build products out of proven parts. Ten years of 3D in the browser, now AI features that actually ship.',
   email: 'prakhar@buildtenx.ai',
   links: [
     { label: 'GitHub', href: 'https://github.com/vibecoder24' },
@@ -16,50 +17,20 @@ export const profile = {
   ],
 };
 
-// The rooms of the house, in walking order (see CONCEPT.md). One headline,
-// one line and at most one call to action each. `cta: null` means the link
-// for that room lives in the hover/click layer, not on the fold.
+// The rooms of the house, in frame order (see CONCEPT.md).
+// `label` is the nav tooltip, `hud` the name in the corner chip.
 export const rooms = [
+  { id: 'desk', label: 'Start', hud: 'The study' },
   {
-    id: 'desk', label: 'Start',
-    headline: 'Hi, my<br>name is Prakhar.',
-    line: profile.line,
-    cta: { label: 'Get in touch', href: `mailto:${profile.email}` },
+    id: 'foyr', label: 'Foyr Neo', hud: 'Design studio',
+    play: {
+      caption: 'Co-founded Foyr, a design tool for interiors, and ran product there for eight years. Drag the furniture. Flip to the plan.',
+      link: { label: 'foyr.com', href: 'https://foyr.com' },
+    },
   },
-  {
-    id: 'foyr', label: 'Foyr Neo',
-    headline: 'Co-founded Foyr.',
-    line: 'Floor plan to 4K render in a browser, in minutes.',
-    cta: { label: 'Visit foyr.com', href: 'https://foyr.com' },
-  },
-  {
-    id: 'gallery', label: 'Photography',
-    headline: 'I shoot wildlife when I’m not shipping.',
-    line: '[One line about where the photographs come from.]',
-    cta: { label: '[See the photos]', href: '#' },
-  },
-  {
-    id: 'zermit', label: 'Zermit',
-    headline: 'Rooms don’t build themselves.',
-    line: '[One line about permits, without naming the product.]',
-    cta: null,
-  },
-  {
-    id: 'travel', label: 'Travel',
-    headline: 'I travel a lot.',
-    line: 'Somewhere along the way I built an app for it.',
-    cta: null,
-  },
-  {
-    id: 'about', label: 'About',
-    headline: 'About me.',
-    line: '[The bio in four sentences.]',
-    cta: { label: 'LinkedIn', href: 'https://www.linkedin.com/in/goyal-prakhar/' },
-  },
-  {
-    id: 'contact', label: 'Contact',
-    headline: 'Say hello.',
-    line: 'Email is best. GitHub, LinkedIn and Build10x are one click away.',
-    cta: { label: profile.email, href: `mailto:${profile.email}` },
-  },
+  { id: 'gallery', label: 'Photography', hud: 'Living room' },
+  { id: 'zermit', label: 'Zermit', hud: 'Under renovation' },
+  { id: 'travel', label: 'Travel', hud: 'The traveller’s room' },
+  { id: 'about', label: 'About', hud: 'Reading corner' },
+  { id: 'contact', label: 'Contact', hud: 'Say hello' },
 ];

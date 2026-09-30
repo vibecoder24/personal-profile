@@ -418,11 +418,13 @@ function laptopTexture() {
   x.fillRect(0, 0, W, H);
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, 30);
   x.fillStyle = '#e6e3dc'; x.fillRect(0, 30, W, 2);
-  x.fillStyle = '#1c2340'; x.beginPath(); x.roundRect(60, 60, 260, 16, 8); x.fill();
+  // the only place the name appears: the document open on the laptop
+  x.fillStyle = '#1c2340'; x.font = '800 34px "Plus Jakarta Sans", Inter, sans-serif'; x.fillText('Prakhar Goyal', 60, 78);
+  x.fillStyle = '#f29a4a'; x.font = '700 15px "Plus Jakarta Sans", Inter, sans-serif'; x.fillText('PRODUCT · 3D · AI', 60, 100);
   let seed = 11;
   const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-  for (let row = 0; row < 16; row++) {
-    const y = 100 + row * 18;
+  for (let row = 0; row < 15; row++) {
+    const y = 128 + row * 18;
     const w = row % 5 === 4 ? 120 + rnd() * 100 : 380 + rnd() * 160;
     x.fillStyle = row % 5 === 4 ? '#f29a4a' : '#d9d5cc';
     x.beginPath(); x.roundRect(60, y, w, 7, 3); x.fill();

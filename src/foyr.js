@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import { clay, rb, sphere, cyl } from './room.js';
 import { Assembly } from './assembly.js';
-import { clamp, lerp } from './util.js';
+import { snap } from './audio.js';
+import { clamp } from './util.js';
 
 const WHITE = 0xf4f4f2, WOOD = 0xd9a86c, INK = 0x2a2d36;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -167,7 +168,14 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
   const foot = cyl(0.16, 0.18, 0.03, ink, 24); foot.position.set(2.5, 0.015, -0.6); g.add(foot);
   const shade = cyl(0.13, 0.19, 0.24, clay(0xf7f2ea, 0.9), 24); shade.position.set(2.5, 1.72, -0.6); g.add(shade);
 
-  // ---- state driven by the camera's position in the room
+  // ---- the plan overlay: a drafted grid on the model floor, shown in plan mode
+  const plan = new THREE.Mesh(new THREE.PlaneGeometry(1.09, 0.74), new THREE.MeshBasicMaterial({ map: planOverlayTexture(), transparent: true, opacity: 0.85, depthWrite: false }));
+  plan.rotation.x = -Math.PI / 2;
+  plan.position.y = 0.016;
+  plan.visible = false;
+  model.add(plan);
+
+  // ---- state
   let renderK = 0;
   const _c = new THREE.Color();
   function setRender(k) {
@@ -175,24 +183,122 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
     spot.intensity = 6 * k;
     for (const o of tinted) o.material.color.lerpColors(_c.set(WHITE), o.userData.tint, k);
   }
+  let onScreen = false, since = 0, lastT = 0;
+  let playing = false, mode = '3d';
+
+  // ---- play: drag the pieces around the model floor, flip to the plan
+  const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);   // set to the model floor each hit
+  const hit = new THREE.Vector3(), grabOff = new THREE.Vector3();
+  const bounds = { x: 0.5, z: 0.32 };
+  let held = null;
+  const pickables = parts.map((p) => p.mesh);
+  const ray = new THREE.Raycaster();
+  function pick(worldRay) {
+    ray.ray.copy(worldRay);
+    const hits = ray.intersectObjects(pickables, true);
+    if (!hits.length) return null;
+    let o = hits[0].object;
+    while (o && !pickables.includes(o)) o = o.parent;
+    return parts.find((p) => p.mesh === o) ?? null;
+  }
+  function floorHit(worldRay, out) {
+    // the model floor in world space: y = group.y + model.y (the group only shifts in x)
+    floorPlane.constant = -(g.position.y + model.position.y);
+    return worldRay.intersectPlane(floorPlane, out);
+  }
+  const play = {
+    get dragging() { return !!held; },
+    enter() {
+      playing = true;
+      assembly.time = assembly.total; assembly.update(0);
+      setRender(1);
+      return { modes: [{ id: '3d', label: '3D' }, { id: 'plan', label: 'Plan' }], mode };
+    },
+    exit() { playing = false; held = null; play.setMode('3d'); },
+    setMode(id) { mode = id; plan.visible = id === 'plan'; },
+    camera() {
+      const m = model.position;
+      return mode === 'plan'
+        ? { pos: [m.x, m.y + 2.3, m.z + 0.01], look: [m.x, m.y, m.z] }
+        : { pos: [m.x + 1.15, m.y + 1.05, m.z + 1.7], look: [m.x, m.y + 0.08, m.z] };
+    },
+    hover(worldRay) { return !!pick(worldRay); },
+    down(worldRay) {
+      held = pick(worldRay);
+      if (!held) return false;
+      if (floorHit(worldRay, hit)) { g.worldToLocal(hit); grabOff.copy(held.mesh.position).sub(hit); grabOff.y = 0; }
+      else grabOff.set(0, 0, 0);
+      held.mesh.position.y = held.to.y + 0.05;
+      return true;
+    },
+    move(worldRay) {
+      if (!held || !floorHit(worldRay, hit)) return;
+      g.worldToLocal(hit).add(grabOff);
+      const m = model.position;
+      held.mesh.position.x = clamp(hit.x, m.x - bounds.x, m.x + bounds.x);
+      held.mesh.position.z = clamp(hit.z, m.z - bounds.z, m.z + bounds.z);
+    },
+    up() {
+      if (!held) return;
+      held.mesh.position.y = held.to.y;
+      held.mesh.scale.setScalar(1);
+      held = null;
+      snap({ pitch: 1.1, volume: 0.3 });
+    },
+    reset() {
+      for (const p of parts) { p.mesh.position.copy(p.to); p.mesh.rotation.copy(p.toRot); }
+      snap({ pitch: 0.8, volume: 0.3 });
+    },
+  };
 
   return {
     group: g,
     // the figure stands at the table's left end, facing along it toward the model,
     // so the viewer sees its face in three-quarter and what it is looking at
     spot: { x: -0.85, z: 0.35, ry: Math.PI / 2 + 0.25, mode: 'stand' },
-    /** local = camera progress relative to this room: negative before, 0 arrived, 1 gone. */
-    update(t, pointer, local = 1) {
-      // pieces fly in as the camera glides in; the model renders as it settles,
-      // so at the fold's rest point (local = 0) the render is complete
-      const a = clamp((local + 0.45) / 0.32, 0, 1);
+    play,
+    /** local = frame offset: 0 while this room is on screen. */
+    update(t, pointer, local = 0) {
+      const dt = lastT ? Math.min(0.05, t - lastT) : 0;
+      lastT = t;
+      if (playing) return;                         // the user owns the pieces
+      if (local !== 0) {                           // off screen: wind back so it replays next time
+        if (onScreen) { onScreen = false; assembly.time = 0; assembly.update(0); assembly._snapped.clear(); setRender(0); }
+        return;
+      }
+      if (!onScreen) { onScreen = true; since = t; }
+      // a beat after the cut the pieces fly in one by one; then the model renders
+      const elapsed = t - since - 0.6;
+      const a = clamp(elapsed / 2.6, 0, 1);
       assembly.time = a * assembly.total;
       assembly.update(0);
-      const k = smooth((local + 0.13) / 0.13);
+      const k = smooth((elapsed - 2.7) / 0.8);
       if (k !== renderK) setRender(k);
     },
-    dispose() { for (const o of tinted) o.material.dispose(); },
+    dispose() { for (const o of tinted) o.material.dispose(); plan.material.map.dispose(); },
   };
+}
+
+/** Grid, dimensions and a north arrow, laid over the model floor in plan mode. */
+function planOverlayTexture() {
+  const W = 1090, H = 740;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = 'rgba(251,250,246,0.92)'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(63,126,232,0.25)'; x.lineWidth = 1;
+  for (let i = 0; i <= W; i += 50) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+  for (let j = 0; j <= H; j += 50) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+  x.strokeStyle = '#1c2340'; x.lineWidth = 6; x.strokeRect(3, 3, W - 6, H - 6);
+  x.fillStyle = '#7a8090'; x.font = '600 26px Inter, sans-serif'; x.textAlign = 'center';
+  x.fillText('4.4 m', W / 2, 40);
+  x.save(); x.translate(34, H / 2); x.rotate(-Math.PI / 2); x.fillText('3.0 m', 0, 0); x.restore();
+  x.fillStyle = '#1c2340'; x.beginPath(); x.moveTo(W - 60, 90); x.lineTo(W - 44, 130); x.lineTo(W - 60, 120); x.lineTo(W - 76, 130); x.closePath(); x.fill();
+  x.font = '700 22px Inter, sans-serif'; x.fillText('N', W - 60, 76);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
 }
 
 /** A drafted floor plan: walls, a door swing, a few furniture outlines. */

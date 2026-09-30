@@ -1,6 +1,7 @@
-// The house, seen from one high three-quarter angle. Scroll glides the camera
-// from room to room; the figure walks through the doorway ahead of it; the
-// light and the page colours cross-fade to the next room's mood.
+// The house as a stack of frames. Each room is one full-screen frame; scroll
+// snaps from frame to frame and the cut is a hard vertical wipe. No text on
+// the frames: a small game-style HUD names the room, and rooms that can be
+// played expose a Play button that hands the pointer to the room.
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -8,7 +9,7 @@ import { rooms } from './content.js';
 import { C } from './room.js';
 import { Person } from './person.js';
 import { House, W } from './house.js';
-import { initSoundToggle } from './audio.js';
+import { initSoundToggle, snap } from './audio.js';
 import { damp, clamp } from './util.js';
 
 // ----------------------------------------------------------------- renderer
@@ -30,9 +31,8 @@ scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.45;
 
 const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.1, 100);
-// the vignette sits in the right two-thirds; copy owns the left. Room 0 frame;
-// every other room is the same frame shifted by W along x.
-const CAM = { pos: new THREE.Vector3(2.6, 2.7, 5.4), look: new THREE.Vector3(-1.05, 0.95, -0.3) };
+// one frame per room: the same three-quarter view shifted by W along x
+const CAM = { pos: new THREE.Vector3(2.6, 2.7, 5.4), look: new THREE.Vector3(-0.2, 0.95, -0.3) };
 const CAM_MOBILE = { pos: new THREE.Vector3(2.4, 3.0, 7.6), look: new THREE.Vector3(0.35, 1.25, -0.3) };
 
 // ----------------------------------------------------------------- lights
@@ -47,8 +47,6 @@ key.shadow.camera.right = key.shadow.camera.top = 4.5;
 key.shadow.camera.near = 1; key.shadow.camera.far = 20;
 key.shadow.radius = 8;
 key.shadow.blurSamples = 16;
-// VSM stores half-float depth and draws receivers into the map too; a bias
-// under one half-float step lets the floor shadow itself in patches.
 key.shadow.bias = -0.0012;
 scene.add(key, key.target);
 const fill = new THREE.DirectionalLight(0xdfe9ff, 0.5);
@@ -63,22 +61,11 @@ scene.add(person.group);
 
 // ----------------------------------------------------------------- ui
 const N = rooms.length;
-document.documentElement.style.setProperty('--rooms', N);
-const overlay = document.getElementById('overlay');
-const foldEls = rooms.map((r, i) => {
-  const s = document.createElement('section');
-  s.className = 'fold' + (i === 0 ? ' fold-hero' : '');
-  s.dataset.fold = r.id;
-  const cta = r.cta ? `<a class="cta" href="${r.cta.href}"${r.cta.href === '#' ? ' aria-disabled="true"' : ''}>${r.cta.label}</a>` : '';
-  // only the study gets the big headline; every other room keeps its copy quiet
-  const heading = i === 0 ? `<h1>${r.headline}</h1>` : `<h2>${r.headline}</h2>`;
-  s.innerHTML = `<div class="copy">${heading}<p>${r.line}</p>${cta}</div>`;
-  overlay.appendChild(s);
-  return s;
-});
-initSoundToggle(document.getElementById('sound'));
 const scroller = document.getElementById('scroller');
-const gotoRoom = (i) => scrollTo({ top: i * (scroller.offsetHeight / N), behavior: 'smooth' });
+for (let i = 0; i < N; i++) { const s = document.createElement('div'); s.className = 'frame'; scroller.appendChild(s); }
+const vh = () => scroller.offsetHeight / N;
+const gotoRoom = (i) => scrollTo({ top: i * vh(), behavior: 'auto' });
+initSoundToggle(document.getElementById('sound'));
 const dots = document.getElementById('dots');
 const dotEls = rooms.map((r, i) => {
   const a = document.createElement('a');
@@ -88,6 +75,131 @@ const dotEls = rooms.map((r, i) => {
   dots.appendChild(a);
   return a;
 });
+const hudIdx = document.getElementById('hud-idx');
+const hudName = document.getElementById('hud-name');
+const playBtn = document.getElementById('play');
+const panel = document.getElementById('panel');
+const panelModes = document.getElementById('panel-modes');
+const panelCaption = document.getElementById('panel-caption');
+const curtain = document.getElementById('curtain');
+document.getElementById('panel-reset').addEventListener('click', () => playing?.reset?.());
+document.getElementById('panel-exit').addEventListener('click', () => exitPlay());
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && playing) exitPlay(); });
+
+// ----------------------------------------------------------------- frames and the cut
+let view = 0;              // the room on screen
+let cutting = false;       // a wipe is running
+let pending = null;        // a room requested while a wipe was running
+const mood = {};           // current (snapped) mood
+
+function applyMood(m) {
+  hemi.color.set(m.sky); hemi.groundColor.set(m.ground);
+  key.color.set(m.key); key.intensity = m.keyI;
+  fill.intensity = m.fillI;
+  scene.environmentIntensity = m.env;
+  const bg = `#${new THREE.Color(m.bg).getHexString()}`, ink = `#${new THREE.Color(m.ink).getHexString()}`;
+  document.documentElement.style.setProperty('--bg', bg);
+  document.documentElement.style.setProperty('--ink', ink);
+  document.documentElement.style.setProperty('--muted', `#${new THREE.Color().lerpColors(new THREE.Color(m.ink), new THREE.Color(m.bg), 0.38).getHexString()}`);
+}
+
+function showRoom(i) {
+  view = i;
+  house.ensure(i);
+  applyMood(house.rooms[i].mood);
+  const r = rooms[i];
+  hudIdx.textContent = `${String(i + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
+  hudName.textContent = r.hud;
+  dotEls.forEach((a, j) => a.classList.toggle('on', j === i));
+  playBtn.hidden = !house.rooms[i].inst?.play;
+  // rooms may load a moment after the cut; re-check once ready
+  if (!house.rooms[i].inst) setTimeout(() => { if (view === i) playBtn.hidden = !house.rooms[i].inst?.play; }, 400);
+}
+
+/** Hard cut with a vertical wipe: the next frame comes up from below (or down from above).
+ *  Driven from the render loop (see stepCut) so it cannot stall. */
+const COVER = 0.21, REVEAL = 0.26;
+let cut = null;      // { to, dir, t, swapped }
+function cutTo(i) {
+  if (i === view && !cut) return;
+  if (cut) { pending = i; return; }
+  cut = { to: i, dir: i > view ? 1 : -1, t: 0, swapped: false };
+  cutting = true;
+  curtain.style.background = `#${new THREE.Color(house.rooms[i].mood.bg).getHexString()}`;
+  curtain.style.transform = `translateY(${cut.dir * 100}%)`;
+}
+const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+function stepCut(dt) {
+  if (!cut) return;
+  cut.t += dt;
+  if (cut.t < COVER) {
+    curtain.style.transform = `translateY(${cut.dir * (1 - easeInOut(cut.t / COVER)) * 100}%)`;
+    return;
+  }
+  if (!cut.swapped) { cut.swapped = true; showRoom(cut.to); snap({ pitch: 0.7, volume: 0.25 }); }
+  const r = clamp((cut.t - COVER) / REVEAL, 0, 1);
+  curtain.style.transform = `translateY(${-cut.dir * easeInOut(r) * 100}%)`;
+  if (r >= 1) {
+    cut = null; cutting = false;
+    if (pending != null && pending !== view) { const p = pending; pending = null; cutTo(p); } else pending = null;
+  }
+}
+showRoom(0);
+
+// ----------------------------------------------------------------- play mode
+let playing = null;        // the room's play API while in play mode
+let playInst = null;
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const camTarget = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+const camNow = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+
+function enterPlay() {
+  const inst = house.rooms[view].inst;
+  if (!inst?.play || playing) return;
+  playing = inst.play; playInst = inst;
+  const info = { ...(rooms[view].play || {}), ...playing.enter() };
+  document.body.classList.add('playing');
+  document.body.style.overflow = 'hidden';
+  panel.hidden = false;
+  playBtn.hidden = true;
+  panelCaption.innerHTML = info.caption + (info.link ? ` <a href="${info.link.href}" target="_blank" rel="noopener">${info.link.label} ↗</a>` : '');
+  panelModes.innerHTML = '';
+  for (const m of info.modes) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = m.label; b.dataset.mode = m.id;
+    b.classList.toggle('on', m.id === info.mode);
+    b.addEventListener('click', () => { playing.setMode(m.id); [...panelModes.children].forEach((c) => c.classList.toggle('on', c === b)); });
+    panelModes.appendChild(b);
+  }
+  camNow.pos.copy(camera.position); camNow.look.copy(camLook);
+}
+function exitPlay() {
+  if (!playing) return;
+  playing.exit();
+  playing = null; playInst = null;
+  document.body.classList.remove('playing');
+  document.body.style.overflow = '';
+  panel.hidden = true;
+  playBtn.hidden = false;
+  canvas.style.cursor = '';
+}
+playBtn.addEventListener('click', enterPlay);
+
+function rayAt(e) {
+  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  return raycaster.ray;
+}
+canvas.addEventListener('pointerdown', (e) => { if (!playing) return; canvas.setPointerCapture(e.pointerId); if (playing.down(rayAt(e))) canvas.style.cursor = 'grabbing'; });
+canvas.addEventListener('pointermove', (e) => {
+  if (!playing) return;
+  const r = rayAt(e);
+  if (playing.dragging) playing.move(r);
+  else canvas.style.cursor = playing.hover(r) ? 'grab' : '';
+});
+canvas.addEventListener('pointerup', (e) => { if (!playing) return; playing.up(); canvas.style.cursor = playing.hover(rayAt(e)) ? 'grab' : ''; });
+canvas.addEventListener('pointercancel', () => playing?.up());
 
 // ----------------------------------------------------------------- input
 const pointer = new THREE.Vector2(0, 0);
@@ -106,16 +218,7 @@ let booted = false;
 let nextGlance = 6, glanceUntil = 0;
 const look = { x: 0, y: 0 };
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
-let f = 0;                       // damped scroll progress, in rooms
 let fig = house.figure(0);
-const cssVars = { bg: '', ink: '', muted: '' };
-const mutedCol = new THREE.Color();
-
-function setVar(name, value) {
-  if (cssVars[name] === value) return;
-  cssVars[name] = value;
-  document.documentElement.style.setProperty(`--${name}`, value);
-}
 
 function frame() {
   timer.update();
@@ -127,47 +230,43 @@ function frame() {
   pointer.x = damp(pointer.x, target.x, 5, dt);
   pointer.y = damp(pointer.y, target.y, 5, dt);
 
-  // scroll → progress. One fold of scroll per room.
-  const fTarget = clamp(scrollY / (scroller.offsetHeight / N), 0, N - 1);
-  f = damp(f, fTarget, 6, dt);
-  if (Math.abs(f - fTarget) < 1e-4) f = fTarget;
-  if (dbg.debugProgress != null) f = dbg.debugProgress;
-  const fCam = house.cameraProgress(f);
-  const cur = Math.round(fCam);
-  house.ensure(cur);
+  // scroll → which frame. Snap scrolling lands on whole frames; we cut when the nearest changes.
+  let want = clamp(Math.round(scrollY / vh()), 0, N - 1);
+  if (dbg.debugProgress != null) {
+    // the review harness pins a frame: cut instantly, no wipe (headless frames are seconds long)
+    want = clamp(Math.round(dbg.debugProgress), 0, N - 1);
+    if (want !== view && !playing) { cut = null; cutting = false; curtain.style.transform = 'translateY(100%)'; showRoom(want); }
+  } else if (!playing && want !== view && want !== cut?.to) cutTo(want);
+  stepCut(dt);
 
-  // the figure: seated and typing in the study, otherwise standing or walking
-  fig = house.figure(f);
+  // the figure is parked at the room's spot; seated and typing in the study
+  fig = house.figure(view);
   person.group.position.set(fig.x, 0, fig.z);
   person.group.rotation.y = fig.ry;
-  // mostly watching the screens; every so often a glance over the shoulder
   if (t > nextGlance) { glanceUntil = t + 1.6; nextGlance = t + 7 + Math.random() * 6; }
   const glancing = t < glanceUntil && fig.type > 0.5;
   const lookScale = 0.5 - 0.3 * fig.stand;
   look.x = damp(look.x, glancing ? -1.1 : pointer.x * lookScale, glancing ? 6 : 4, dt);
   look.y = damp(look.y, glancing ? -0.2 : pointer.y * lookScale * 0.8, glancing ? 6 : 4, dt);
-  person.pose({ stand: fig.stand, walk: fig.walk, stride: fig.stride, rest: fig.leave, type: fig.type * (glancing ? 0.2 : 1), phase: t, lookX: look.x, lookY: look.y, breathe: t });
-  house.applyLeave(fig);
-  house.update(t, pointer, fCam);
+  person.pose({ stand: fig.stand, walk: 0, stride: 0, rest: 0, type: fig.type * (glancing ? 0.2 : 1), phase: t, lookX: look.x, lookY: look.y, breathe: t });
+  house.update(t, pointer, view);
 
-  // mood: lights and page colours cross-fade at the threshold
-  const m = house.moodAt(fCam);
-  hemi.color.copy(m.sky); hemi.groundColor.copy(m.ground);
-  key.color.copy(m.key); key.intensity = m.keyI;
-  fill.intensity = m.fillI;
-  scene.environmentIntensity = m.env;
-  setVar('bg', `#${m.bg.getHexString()}`);
-  setVar('ink', `#${m.ink.getHexString()}`);
-  setVar('muted', `#${mutedCol.lerpColors(m.ink, m.bg, 0.38).getHexString()}`);
-
-  // camera and lights glide along the house
-  const dx = fCam * W;
+  // camera and lights sit on the current frame
+  const dx = view * W;
   key.position.set(-3.5 + dx, 6.5, 4.5); key.target.position.set(dx, 0, 0);
   fill.position.set(4 + dx, 2.5, 3); fill.target.position.set(dx, 0, 0);
-  // debug hook: window.__portfolio.debugCam = { pos: [x,y,z], look: [x,y,z] } pins the camera
   if (dbg.debugCam) {
     camera.position.set(...dbg.debugCam.pos);
     camera.lookAt(...dbg.debugCam.look);
+  } else if (playing) {
+    const c = playing.camera();
+    camTarget.pos.set(c.pos[0] + dx, c.pos[1], c.pos[2]);
+    camTarget.look.set(c.look[0] + dx, c.look[1], c.look[2]);
+    const k = dbg.debugProgress != null ? 1 : 1 - Math.exp(-6 * dt);   // the harness snaps; users get the dolly
+    camNow.pos.lerp(camTarget.pos, k); camNow.look.lerp(camTarget.look, k);
+    camera.position.copy(camNow.pos);
+    camera.lookAt(camNow.look);
+    camLook.copy(camNow.look);
   } else {
     camPos.copy(base.pos);
     camPos.x += dx + pointer.x * 0.2;
@@ -176,16 +275,6 @@ function frame() {
     camLook.copy(base.look); camLook.x += dx;
     camera.lookAt(camLook);
   }
-
-  // copy: each room's fold is legible only while the camera is in that room
-  foldEls.forEach((el, j) => {
-    const d = fCam - j;
-    const op = clamp(1 - Math.abs(d) * 2.4, 0, 1);
-    el.style.opacity = op.toFixed(3);
-    el.style.visibility = op > 0.02 ? '' : 'hidden';
-    el.style.transform = `translate3d(0, ${(-d * 40).toFixed(1)}px, 0)`;
-  });
-  dotEls.forEach((a, j) => a.classList.toggle('on', j === cur));
 
   renderer.render(scene, camera);
   if (!booted && house.ready(0)) { booted = true; document.getElementById('loader').classList.add('done'); }
@@ -198,5 +287,7 @@ window.__portfolio = {
   debugCam: null,
   debugProgress: null,
   goto: gotoRoom,
-  debugInfo: () => ({ f, fCam: house.cameraProgress(f), fig, cam: camera.position.toArray().map((v) => +v.toFixed(2)), rooms: house.rooms.map((r) => r.state) }),
+  play: enterPlay, exitPlay,
+  get playing() { return playing; },
+  debugInfo: () => ({ view, playing: !!playing, fig, cam: camera.position.toArray().map((v) => +v.toFixed(2)), rooms: house.rooms.map((r) => r.state) }),
 };
