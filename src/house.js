@@ -35,7 +35,7 @@ export const moods = {
 const registry = {
   desk: () => Promise.resolve(study),
   gallery: () => import('./greybox.js'),
-  foyr: () => import('./greybox.js'),
+  foyr: () => import('./foyr.js'),
   zermit: () => import('./greybox.js'),
   travel: () => import('./greybox.js'),
   about: () => import('./greybox.js'),
@@ -114,8 +114,9 @@ export class House {
     });
   }
 
-  update(t, pointer) {
-    for (const r of this.rooms) r.inst?.update?.(t, pointer);
+  /** Rooms get the camera's progress relative to them: <0 before, 0 arrived, 1 left. */
+  update(t, pointer, fCam = 0) {
+    for (const r of this.rooms) r.inst?.update?.(t, pointer, fCam - r.i);
   }
 
   // ------------------------------------------------------------ the shell

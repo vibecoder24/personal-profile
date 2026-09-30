@@ -148,7 +148,7 @@ function frame() {
   look.y = damp(look.y, glancing ? -0.2 : pointer.y * lookScale * 0.8, glancing ? 6 : 4, dt);
   person.pose({ stand: fig.stand, walk: fig.walk, stride: fig.stride, rest: fig.leave, type: fig.type * (glancing ? 0.2 : 1), phase: t, lookX: look.x, lookY: look.y, breathe: t });
   house.applyLeave(fig);
-  house.update(t, pointer);
+  house.update(t, pointer, fCam);
 
   // mood: lights and page colours cross-fade at the threshold
   const m = house.moodAt(fCam);
