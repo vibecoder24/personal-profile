@@ -121,9 +121,12 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
     ['lamp', floorLamp(), new THREE.Vector3(1.75, 0, -0.65)],
     ['plant', plant(), new THREE.Vector3(-1.85, 0, -0.55)],
   ];
+  // footprints (half extents, local x and z) for the push-apart; the rug is walked on, so it is not solid
+  const FOOT = { rug: [1.2, 0.85, false], sofa: [0.9, 0.4, true], table: [0.5, 0.28, true], lamp: [0.2, 0.2, true], plant: [0.22, 0.22, true] };
   const parts = kinds.map(([k, mesh, to], i) => {
     const from = new THREE.Vector3(2.5 + (i % 2) * 0.3, 0.02 + i * 0.02, 1.4 + i * 0.22);
-    return { mesh, from, to, fromRot: new THREE.Euler(0, -0.6 + i * 0.25, 0), toRot: new THREE.Euler(0, 0, 0) };
+    const [hx, hz, solid] = FOOT[k];
+    return { kind: k, mesh, from, to, fromRot: new THREE.Euler(0, -0.6 + i * 0.25, 0), toRot: new THREE.Euler(0, 0, 0), hx, hz, solid };
   });
   const assembly = new Assembly(g, parts, { delay: 0, step: 0.22, duration: 0.55, arc: 0.9 });
   const sofaMesh = parts[1].mesh;
@@ -164,10 +167,11 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
   let onScreen = false, since = 0;
   let playing = false, mode = '3d';
 
-  // ---- play: drag the furniture on the floor, flip to the plan
+  // ---- play: drag the furniture on the floor, turn it by its handle, flip to the plan
   const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const hit = new THREE.Vector3(), grabOff = new THREE.Vector3();
-  let held = null;
+  let held = null;          // { part, how: 'move' | 'turn' }
+  let selected = null;      // the part wearing the rotate ring
   const pickables = parts.map((p) => p.mesh);
   const ray = new THREE.Raycaster();
   function pick(worldRay) {
@@ -178,9 +182,81 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
     while (o && !pickables.includes(o)) o = o.parent;
     return parts.find((p) => p.mesh === o) ?? null;
   }
+
+  // the rotate ring: a flat ring round the selected piece with a knob on its front; drag the knob to turn it
+  const gizmo = new THREE.Group(); gizmo.visible = false; g.add(gizmo);
+  const ringMat = new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.85, depthWrite: false });
+  let ring = null;
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 14), new THREE.MeshStandardMaterial({ color: accent, roughness: 0.5 }));
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 8), ringMat);
+  stem.rotation.x = Math.PI / 2;
+  gizmo.add(knob, stem);
+  const ringRadius = (p) => Math.hypot(p.hx, p.hz) + 0.14;
+  function select(p) {
+    selected = p;
+    gizmo.visible = !!p;
+    if (!p) return;
+    const R = ringRadius(p);
+    if (ring) { gizmo.remove(ring); ring.geometry.dispose(); }
+    ring = new THREE.Mesh(new THREE.TorusGeometry(R, 0.014, 8, 72), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    gizmo.add(ring);
+    stem.position.set(0, 0, R + 0.08);
+    knob.position.set(0, 0, R + 0.2);
+    followGizmo();
+  }
+  function followGizmo() {
+    if (!selected) return;
+    gizmo.position.set(selected.mesh.position.x, 0.03, selected.mesh.position.z);
+    gizmo.rotation.y = selected.mesh.rotation.y;
+  }
+  function knobHit(worldRay) {
+    if (!selected) return false;
+    ray.ray.copy(worldRay);
+    return ray.intersectObject(knob).length > 0;
+  }
+
+  // push-apart: the moving piece may not overlap another solid piece, nor leave the floor.
+  // Footprints are axis-aligned boxes of the turned piece, resolved along the shallower axis,
+  // and always back toward where the piece last sat (`prev`), so dragging the pointer across a
+  // table slides the piece round it rather than through it.
+  const ext = (p, out) => { const c = Math.abs(Math.cos(p.mesh.rotation.y)), s = Math.abs(Math.sin(p.mesh.rotation.y)); out.x = p.hx * c + p.hz * s; out.z = p.hx * s + p.hz * c; return out; };
+  const ea = { x: 0, z: 0 }, eb = { x: 0, z: 0 }, prev = new THREE.Vector3();
+  function overlaps(p) {
+    if (!p.solid) return false;
+    ext(p, ea);
+    for (const o of parts) {
+      if (o === p || !o.solid) continue;
+      ext(o, eb);
+      if (ea.x + eb.x - Math.abs(p.mesh.position.x - o.mesh.position.x) > 0 && ea.z + eb.z - Math.abs(p.mesh.position.z - o.mesh.position.z) > 0) return true;
+    }
+    return false;
+  }
+  function settle(p) {
+    const m = p.mesh.position;
+    ext(p, ea);
+    for (let pass = 0; pass < 3 && p.solid; pass++) {
+      for (const o of parts) {
+        if (o === p || !o.solid) continue;
+        ext(o, eb);
+        const dx = m.x - o.mesh.position.x, dz = m.z - o.mesh.position.z;
+        const ox = ea.x + eb.x - Math.abs(dx), oz = ea.z + eb.z - Math.abs(dz);
+        if (ox <= 0 || oz <= 0) continue;
+        const px = prev.x - o.mesh.position.x, pz = prev.z - o.mesh.position.z;
+        if (ox < oz) m.x = o.mesh.position.x + (px < 0 ? -1 : 1) * (ea.x + eb.x + 0.01);
+        else m.z = o.mesh.position.z + (pz < 0 ? -1 : 1) * (ea.z + eb.z + 0.01);
+      }
+    }
+    // the walls have the last word: a piece never leaves the room
+    m.x = clamp(m.x, FLOOR.x0 + ea.x, FLOOR.x1 - ea.x);
+    m.z = clamp(m.z, FLOOR.z0 + ea.z, FLOOR.z1 - ea.z);
+    prev.copy(m);
+  }
+
+  const STEP = Math.PI / 12;   // turns snap to 15°
   const play = {
     get dragging() { return !!held; },
-    // where the Play button sits: over the coffee table, clear of the figure on the sofa
+    // where the Play button sits: over the rug beside the table, clear of the figure on the sofa
     anchor: [1.2, 0.5, 1.05],
     enter() {
       playing = true;
@@ -188,37 +264,64 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
       setRender(1);
       return { modes: [{ id: '3d', label: '3D' }, { id: 'plan', label: 'Plan' }], mode };
     },
-    exit() { playing = false; held = null; play.setMode('3d'); },
+    exit() { playing = false; held = null; select(null); play.setMode('3d'); },
     setMode(id) { mode = id; plan.visible = id === 'plan'; },
     camera() {
       return mode === 'plan'
         ? { pos: [0, 9.6, 0.62], look: [0, 0, 0.6] }
         : { pos: [1.7, 3.0, 6.1], look: [0.0, 0.55, 0.25] };
     },
-    hover(worldRay) { return !!pick(worldRay); },
+    hover(worldRay) { return knobHit(worldRay) || !!pick(worldRay); },
     down(worldRay) {
-      held = pick(worldRay);
-      if (!held) return false;
-      if (worldRay.intersectPlane(floorPlane, hit)) { g.worldToLocal(hit); grabOff.copy(held.mesh.position).sub(hit); grabOff.y = 0; }
+      if (knobHit(worldRay)) { held = { part: selected, how: 'turn' }; prev.copy(selected.mesh.position); return true; }
+      const p = pick(worldRay);
+      select(p);
+      if (!p) return false;
+      held = { part: p, how: 'move' };
+      prev.copy(p.mesh.position);
+      if (worldRay.intersectPlane(floorPlane, hit)) { g.worldToLocal(hit); grabOff.copy(p.mesh.position).sub(hit); grabOff.y = 0; }
       else grabOff.set(0, 0, 0);
-      held.mesh.position.y = 0.06;
+      p.mesh.position.y = 0.06;
       return true;
     },
     move(worldRay) {
       if (!held || !worldRay.intersectPlane(floorPlane, hit)) return;
-      g.worldToLocal(hit).add(grabOff);
-      held.mesh.position.x = clamp(hit.x, FLOOR.x0 + 0.3, FLOOR.x1 - 0.3);
-      held.mesh.position.z = clamp(hit.z, FLOOR.z0 + 0.3, FLOOR.z1 - 0.3);
+      g.worldToLocal(hit);
+      const m = held.part.mesh;
+      if (held.how === 'turn') {
+        // the knob follows the pointer round the piece
+        const a = Math.atan2(hit.x - m.position.x, hit.z - m.position.z);
+        const was = m.rotation.y, wasAt = prev.clone();
+        m.rotation.y = Math.round(a / STEP) * STEP;
+        settle(held.part);
+        // a turn that cannot fit (squeezed between a wall and another piece) is refused
+        if (overlaps(held.part)) { m.rotation.y = was; m.position.copy(wasAt); prev.copy(wasAt); }
+      } else {
+        // sweep from where it last sat in short steps so it stops at an obstacle instead of hopping over it
+        // Each step re-aims from wherever the piece settled, so a blocked piece slides along the obstacle.
+        hit.add(grabOff);
+        const n = Math.ceil(Math.hypot(hit.x - prev.x, hit.z - prev.z) / 0.1) + 2;
+        for (let i = 0; i < n; i++) {
+          const dx = hit.x - m.position.x, dz = hit.z - m.position.z, d = Math.hypot(dx, dz);
+          if (d < 1e-4) break;
+          const s = Math.min(1, 0.1 / d);
+          m.position.x += dx * s; m.position.z += dz * s;
+          settle(held.part);
+        }
+      }
+      followGizmo();
     },
     up() {
       if (!held) return;
-      held.mesh.position.y = 0;
-      held.mesh.scale.setScalar(1);
+      const m = held.part.mesh;
+      m.position.y = 0; m.scale.setScalar(1);
+      settle(held.part); followGizmo();
       held = null;
       snap({ pitch: 1.1, volume: 0.3 });
     },
     reset() {
       for (const p of parts) { p.mesh.position.copy(p.to); p.mesh.rotation.copy(p.toRot); }
+      select(null);
       snap({ pitch: 0.8, volume: 0.3 });
     },
   };
@@ -246,7 +349,7 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
       const k = smooth((elapsed - 2.5) / 0.8);
       if (k !== renderK) setRender(k);
     },
-    dispose() { for (const o of tinted) o.material.dispose(); plan.material.map.dispose(); },
+    dispose() { for (const o of tinted) o.material.dispose(); plan.material.map.dispose(); ring?.geometry.dispose(); ringMat.dispose(); },
   };
 }
 

@@ -24,7 +24,7 @@ export const rooms = [
   {
     id: 'foyr', label: 'Foyr Neo', hud: 'Design studio',
     // the one line on the frame (and in play mode)
-    caption: 'Co-founded Foyr, a design tool for interiors, and ran product there for eight years. Press Play: drag the furniture, flip to the plan.',
+    caption: 'Co-founded Foyr, a design tool for interiors, and ran product there for eight years. Press Play: drag the furniture, turn it, flip to the plan.',
     link: { label: 'foyr.com', href: 'https://foyr.com' },
   },
   { id: 'gallery', label: 'Photography', hud: 'Living room' },
