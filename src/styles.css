@@ -22,9 +22,6 @@ a { color: inherit; }
 #scroller .frame { height: 100vh; scroll-snap-align: start; scroll-snap-stop: always; }
 body.playing #scroller { pointer-events: none; }
 
-/* the wipe between frames: a solid panel in the next room's colour */
-#curtain { position: fixed; inset: 0; z-index: 6; background: var(--bg); transform: translateY(100%); pointer-events: none; will-change: transform; }
-
 #loader { position: fixed; inset: 0; z-index: 10; background: var(--cream); display: grid; place-content: center; transition: opacity 0.5s, visibility 0.5s; }
 #loader i { width: 14px; height: 14px; border-radius: 50%; background: var(--orange); animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.6); opacity: 0.5; } }
@@ -39,11 +36,13 @@ body.playing #scroller { pointer-events: none; }
 .sound[aria-pressed="true"] .wave { opacity: 1; }
 .sound[aria-pressed="true"] .lbl { opacity: 0; }
 
-#dots { position: fixed; right: var(--gutter); top: 50%; transform: translateY(-50%); z-index: 4; display: flex; flex-direction: column; gap: 10px; }
-#dots a { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); opacity: 0.22; display: block; position: relative; transition: opacity 0.2s; }
-#dots a.on { opacity: 1; }
-#dots a span { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); white-space: nowrap; font: 500 12px var(--sans); opacity: 0; transition: opacity 0.15s; }
-#dots a:hover span { opacity: 1; }
+/* the mini-map: a little house in elevation, right edge, the lit floor is where you are */
+#map { position: fixed; right: var(--gutter); top: 50%; transform: translateY(-50%); z-index: 4; width: 44px; height: auto; overflow: visible; }
+#map .roof { fill: var(--ink); opacity: 0.28; }
+#map .floor rect { fill: var(--ink); opacity: 0.12; cursor: pointer; transition: opacity 0.15s; }
+#map .floor:hover rect { opacity: 0.3; }
+#map .floor.on rect { opacity: 0; }
+#map .here { fill: var(--orange); }
 
 /* HUD */
 #hud { position: fixed; left: var(--gutter); bottom: 28px; z-index: 4; pointer-events: none; }
@@ -78,7 +77,7 @@ body.playing #scroller { pointer-events: none; }
 #caption a { color: var(--orange-deep); font-weight: 700; text-decoration: none; pointer-events: auto; }
 
 @media (max-width: 820px) {
-  #dots { display: none; }
+  #map { width: 30px; right: 12px; }
   .sound .lbl { display: none; }
   #hud { bottom: auto; top: 84px; }
   .playbtn { bottom: 84px; }

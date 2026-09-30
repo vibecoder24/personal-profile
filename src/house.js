@@ -1,21 +1,23 @@
-// The house: seven rooms in a row along +x, seen like a dollhouse with the
-// front wall removed. This module owns the shell (floors, back walls, the
-// shared side walls with their doorways), loads and disposes room contents
-// as the camera moves, blends the mood per room, and plots the figure's
-// walk from one room's spot through the doorway to the next.
+// The house: seven rooms stacked as floors, seen in section like a dollhouse
+// with the front wall off. Room i sits at y = -i * H. This module owns the
+// shell (floor slabs, back and side walls, a door, the roof), loads and
+// disposes room contents as the camera moves, blends the mood between the
+// two floors the camera is between, and places the figure.
 
 import * as THREE from 'three';
 import * as study from './room.js';
-import { clay, rb } from './room.js';
+import { clay, rb, sphere } from './room.js';
 import { rooms } from './content.js';
 import { clamp, lerp } from './util.js';
 
-export const W = 6;            // room width along x; room i is centred at x = i * W
+export const W = 6;            // room width along x, centred on 0
 export const BACK_Z = -1.25;   // face of the back wall
 export const FRONT_Z = 2.6;    // front edge of the floor, where the missing wall would be
-export const WALL_H = 3.0;
-export const WALL_T = 0.14;
-export const DOOR = { z: 0.55, w: 1.0, h: 2.1 };  // the doorway in every shared wall, mid-depth
+export const WALL_H = 3.4;     // floor to ceiling
+export const SLAB = 0.3;       // floor slab thickness
+export const H = WALL_H + SLAB; // one storey: room i is at y = -i * H
+export const WALL_T = 0.16;
+export const DOOR = { z: 0.55, w: 0.95, h: 2.1 };  // a door in the left wall of every room
 
 // One mood per room: page colours, the three lights, the shell tints, the accent.
 export const moods = {
@@ -29,9 +31,9 @@ export const moods = {
 };
 
 // What to load for each room. Each module exports build({ index, accent })
-// returning { group, spot, update?, leave?, dispose? }. Everything but the
-// study is a grey box until its step in the build order. The study is in the
-// first chunk on purpose: it is the first paint.
+// returning { group, spot, camera?, update?, play?, dispose? }. Everything but
+// the study and the studio is a grey box until its step in the build order.
+// The study is in the first chunk on purpose: it is the first paint.
 const registry = {
   desk: () => Promise.resolve(study),
   gallery: () => import('./greybox.js'),
@@ -42,24 +44,12 @@ const registry = {
   contact: () => import('./greybox.js'),
 };
 
-const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-const lerpAngle = (a, b, t) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
-
-// How a fold of scroll is spent: the figure sets off first and is through the
-// doorway before the camera is halfway across.
-const FIGURE_SPAN = 0.97;                 // the walk takes nearly the whole fold
-const CAMERA_START = 0.05, CAMERA_SPAN = 0.95;
-const RISE_SIT = 0.15;                    // share of the walk spent swivelling and standing up
-const RISE_STAND = 0.05;
-
 export class House {
   constructor(scene) {
     this.group = new THREE.Group();
     scene.add(this.group);
     this.rooms = rooms.map((r, i) => ({ id: r.id, i, mood: moods[r.id], state: 'empty', token: 0, inst: null, shell: null }));
-    this.walls = new Map();
     this.range = [-1, -1];
-    this.paths = new Map();
     this.blend = { bg: new THREE.Color(), ink: new THREE.Color(), sky: new THREE.Color(), ground: new THREE.Color(), key: new THREE.Color(), keyI: 1, fillI: 1, env: 1 };
     this._a = new THREE.Color(); this._b = new THREE.Color();
   }
@@ -74,12 +64,6 @@ export class House {
     if (lo === this.range[0] && hi === this.range[1]) return;
     this.range = [lo, hi];
     for (const r of this.rooms) (r.i >= lo && r.i <= hi) ? this.load(r) : this.unload(r);
-    // wall k stands between room k-1 and room k; the rooms in range need lo..hi+1
-    for (let k = 0; k <= this.count; k++) {
-      const wanted = k >= lo && k <= hi + 1;
-      if (wanted && !this.walls.has(k)) this.walls.set(k, this.buildWall(k));
-      else if (!wanted && this.walls.has(k)) { this.drop(this.walls.get(k)); this.walls.delete(k); }
-    }
   }
 
   async load(r) {
@@ -90,11 +74,10 @@ export class House {
     const mod = await registry[r.id]();
     if (r.token !== token) return;                       // unloaded while the module was in flight
     const inst = mod.build({ index: r.i, accent: r.mood.accent });
-    inst.group.position.x = r.i * W;
+    inst.group.position.y = -r.i * H;
     this.group.add(inst.group);
     r.inst = inst;
     r.state = 'ready';
-    this.paths.clear();
   }
 
   unload(r) {
@@ -103,7 +86,6 @@ export class House {
     if (r.inst) { r.inst.dispose?.(); this.drop(r.inst.group); r.inst = null; }
     if (r.shell) { this.drop(r.shell); r.shell = null; }
     r.state = 'empty';
-    this.paths.clear();
   }
 
   drop(g) {
@@ -114,154 +96,91 @@ export class House {
     });
   }
 
-  /** Rooms get the frame index relative to them: 0 on screen, otherwise off. */
-  update(t, pointer, view = 0) {
-    for (const r of this.rooms) r.inst?.update?.(t, pointer, view - r.i);
+  /** Rooms get the scroll position relative to them: 0 when on screen, ±1 a floor away. */
+  update(t, pointer, f = 0) {
+    for (const r of this.rooms) r.inst?.update?.(t, pointer, f - r.i);
   }
 
   // ------------------------------------------------------------ the shell
+  /** One floor of the house: the slab it stands on, back and side walls, a door on the left; the top floor gets the roof. */
   buildShell(r) {
     const g = new THREE.Group();
-    g.position.x = r.i * W;
+    g.position.y = -r.i * H;
     this.group.add(g);
-    const depth = FRONT_Z - BACK_Z;
-    const floor = rb(W, 0.16, depth, clay(r.mood.floor, 0.95), 0.02);
-    floor.position.set(0, -0.08, (BACK_Z + FRONT_Z) / 2);
+    const depth = FRONT_Z - BACK_Z, span = W + 2 * WALL_T;
+    const wallMat = clay(r.mood.wall, 0.95);
+    const slabMat = clay(0xf1e7d5, 0.95);
+
+    // the floor slab: the room's floor on top, the storey below's ceiling underneath, a cream edge to the front
+    const floor = rb(W, 0.04, depth, clay(r.mood.floor, 0.95), 0.01);
+    floor.position.set(0, -0.02, (BACK_Z + FRONT_Z) / 2);
     floor.castShadow = false;
     g.add(floor);
-    const back = rb(W, WALL_H, WALL_T, clay(r.mood.wall, 0.95), 0.02);
+    const slab = rb(span, SLAB, depth + WALL_T, slabMat, 0.03);
+    slab.position.set(0, -SLAB / 2 - 0.02, (BACK_Z - WALL_T + FRONT_Z) / 2);
+    slab.castShadow = false; slab.receiveShadow = false;
+    g.add(slab);
+
+    const back = rb(span, WALL_H, WALL_T, wallMat, 0.02);
     back.position.set(0, WALL_H / 2, BACK_Z - WALL_T / 2);
     back.castShadow = false;
     g.add(back);
-    return g;
-  }
 
-  buildWall(k) {
-    const g = new THREE.Group();
-    g.position.x = (k - 0.5) * W;
-    this.group.add(g);
-    // a shared wall takes the tint halfway between its two rooms
-    const A = this.rooms[Math.max(0, k - 1)].mood.wall, B = this.rooms[Math.min(k, this.count - 1)].mood.wall;
-    const mat = clay(new THREE.Color().lerpColors(this._a.set(A), this._b.set(B), 0.5), 0.95);
-    const z0 = BACK_Z - WALL_T, z1 = FRONT_Z;
-    const piece = (za, zb, y0, y1) => {
-      const m = rb(WALL_T, y1 - y0, zb - za, mat, 0.02);
-      m.position.set(0, (y0 + y1) / 2, (za + zb) / 2);
-      // side walls stay out of the shadow map entirely: under VSM a receiver is
-      // drawn into the map as well, and a 3 m wall would shade half its room
-      m.castShadow = m.receiveShadow = false;
-      g.add(m);
-    };
-    if (k === 0 || k === this.count) piece(z0, z1, 0, WALL_H);          // the ends of the house are solid
-    else {
-      const d0 = DOOR.z - DOOR.w / 2, d1 = DOOR.z + DOOR.w / 2;
-      piece(z0, d0, 0, WALL_H);
-      piece(d1, z1, 0, WALL_H);
-      piece(d0, d1, DOOR.h, WALL_H);
+    // side walls stay out of the shadow map entirely: under VSM a receiver is
+    // drawn into the map as well, and a 3 m wall would shade half its room
+    for (const s of [-1, 1]) {
+      const side = rb(WALL_T, WALL_H, depth + WALL_T, wallMat, 0.02);
+      side.position.set(s * (W / 2 + WALL_T / 2), WALL_H / 2, (BACK_Z - WALL_T + FRONT_Z) / 2);
+      side.castShadow = side.receiveShadow = false;
+      g.add(side);
+    }
+
+    // a door in the left wall, so every floor says "house"
+    const frame = rb(0.08, DOOR.h + 0.1, DOOR.w + 0.12, clay(0xffffff, 0.9), 0.02);
+    frame.position.set(-W / 2 + 0.02, (DOOR.h + 0.1) / 2, DOOR.z);
+    frame.castShadow = frame.receiveShadow = false;
+    g.add(frame);
+    const leaf = rb(0.05, DOOR.h, DOOR.w, clay(this._a.set(r.mood.wall).lerp(this._b.set(r.mood.accent), 0.35).getHex(), 0.85), 0.02);
+    leaf.position.set(-W / 2 + 0.06, DOOR.h / 2, DOOR.z);
+    leaf.castShadow = leaf.receiveShadow = false;
+    g.add(leaf);
+    const knob = sphere(0.035, clay(0xf2d38a, 0.5), 12);
+    knob.position.set(-W / 2 + 0.11, 1.0, DOOR.z + DOOR.w / 2 - 0.12);
+    g.add(knob);
+
+    // the top floor carries the roof: a slab with a small overhang
+    if (r.i === 0) {
+      const roof = rb(span + 0.5, SLAB, depth + WALL_T + 0.4, slabMat, 0.04);
+      roof.position.set(0, WALL_H + SLAB / 2, (BACK_Z - WALL_T + FRONT_Z) / 2);
+      roof.castShadow = roof.receiveShadow = false;
+      g.add(roof);
     }
     return g;
   }
 
-  // ------------------------------------------------------------ the walk
+  // ------------------------------------------------------------ the figure
   /** Where the figure rests in room i, in world space. */
   spot(i) {
     // a room's spot may be a getter that moves (the studio's designer rides the sofa)
     const s = this.rooms[i]?.inst?.spot ?? { x: 0.0, z: 0.5, ry: 0.35, mode: 'stand' };
-    return { x: s.x + i * W, y: s.y ?? 0, z: s.z, ry: s.ry, mode: s.mode, type: s.type, lounge: s.lounge ?? 0 };
+    return { x: s.x, y: (s.y ?? 0) - i * H, z: s.z, ry: s.ry, mode: s.mode, type: s.type, lounge: s.lounge ?? 0 };
   }
 
-  /** The curve from room i's spot, through the doorway, to room i+1's spot. */
-  path(i) {
-    if (this.paths.has(i)) return this.paths.get(i);
-    const a = this.spot(i), b = this.spot(i + 1);
-    const doorX = (i + 0.5) * W;
-    // a seated figure swivels to face +x and stands up one step forward first
-    const start = a.mode === 'sit' ? { x: a.x + 0.75, z: a.z } : a;
-    const pts = [start, { x: doorX - 1.0, z: DOOR.z }, { x: doorX, z: DOOR.z }, { x: doorX + 1.0, z: DOOR.z }, b]
-      .map((p) => new THREE.Vector3(p.x, 0, p.z));
-    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-    const P = { curve, len: curve.getLength(), a, b, start };
-    this.paths.set(i, P);
-    return P;
-  }
-
-  /** Camera progress (float room index) for scroll progress f. */
-  cameraProgress(f) {
-    const i = clamp(Math.floor(f), 0, this.count - 1);
-    return i + smooth((f - i - CAMERA_START) / CAMERA_SPAN);
-  }
-
-  /** Figure placement for the frame on screen: parked at that room's spot. */
+  /** Figure placement: parked at room i's spot. */
   figure(i) {
     const s = this.spot(clamp(Math.round(i), 0, this.count - 1));
     return { x: s.x, y: s.y, z: s.z, ry: s.ry, stand: s.mode === 'sit' ? 0 : 1, walk: 0, stride: 0, type: s.type ?? (s.mode === 'sit' ? 1 : 0), lounge: s.lounge, room: Math.round(i), leave: 0 };
   }
 
-  /** The walk, kept for reference; frames now cut instead of walking. */
-  figureWalking(f) {
-    const i = clamp(Math.floor(f), 0, this.count - 1);
-    const frac = clamp(f - i, 0, 1);
-    const parked = (s, room) => ({ x: s.x, z: s.z, ry: s.ry, stand: s.mode === 'sit' ? 0 : 1, walk: 0, stride: 0, type: s.mode === 'sit' ? 1 : 0, room, leave: 0 });
-    if (i >= this.count - 1 || frac < 1e-4) return parked(this.spot(i), i);
-    const w = smooth(frac / FIGURE_SPAN);
-    if (w >= 1) return parked(this.spot(i + 1), i + 1);
-
-    const P = this.path(i);
-    const rise = P.a.mode === 'sit' ? RISE_SIT : RISE_STAND;
-    const out = { room: i, type: 0 };
-    if (w < rise) {
-      const q = w / rise;
-      if (P.a.mode === 'sit') {
-        // first half: the chair swivels to the door; second half: up and one step out
-        const k = smooth(q / 0.5), s = smooth((q - 0.5) / 0.5);
-        out.leave = k;
-        out.stand = s;
-        out.ry = lerpAngle(P.a.ry, Math.PI / 2, k);
-        out.x = lerp(P.a.x, P.start.x, s);
-        out.z = lerp(P.a.z, P.start.z, s);
-        out.type = 1 - k;
-      } else {
-        out.leave = 0; out.stand = 1;
-        out.x = P.a.x; out.z = P.a.z;
-        out.ry = lerpAngle(P.a.ry, headingAt(P.curve, 0), smooth(q));
-      }
-      out.walk = 0; out.stride = 0;
-      return out;
-    }
-    const u = clamp((w - rise) / (1 - rise), 0, 1);
-    const p = P.curve.getPointAt(u);
-    let ry = headingAt(P.curve, u);
-    if (u > 0.88) ry = lerpAngle(ry, P.b.ry, smooth((u - 0.88) / 0.12));
-    out.x = p.x; out.z = p.z; out.ry = ry;
-    out.stand = 1;
-    out.leave = 1;
-    out.walk = smooth(Math.min(u / 0.08, (1 - u) / 0.12));
-    out.stride = (u * P.len / 1.05) * Math.PI * 2;      // one full cycle per ~1.05 m
-    return out;
-  }
-
-  /** Rooms the figure has left keep their furniture in the "left" state. */
-  applyLeave(fig) {
-    for (const r of this.rooms) {
-      if (!r.inst?.leave) continue;
-      r.inst.leave(r.i < fig.room ? 1 : r.i > fig.room ? 0 : fig.leave);
-    }
-  }
-
   // ------------------------------------------------------------ mood
-  /** Mood blended between the two rooms the camera is between. */
-  moodAt(fCam) {
-    const i = clamp(Math.floor(fCam), 0, this.count - 1);
-    const t = clamp(fCam - i, 0, 1);
+  /** Mood blended between the two floors the camera is between. */
+  moodAt(f) {
+    const i = clamp(Math.floor(f), 0, this.count - 1);
+    const t = clamp(f - i, 0, 1);
     const A = this.rooms[i].mood, B = this.rooms[Math.min(i + 1, this.count - 1)].mood;
     const o = this.blend;
     for (const k of ['bg', 'ink', 'sky', 'ground', 'key']) o[k].lerpColors(this._a.set(A[k]), this._b.set(B[k]), t);
     for (const k of ['keyI', 'fillI', 'env']) o[k] = lerp(A[k], B[k], t);
     return o;
   }
-}
-
-function headingAt(curve, u) {
-  const tan = curve.getTangentAt(u);
-  return Math.atan2(tan.x, tan.z);      // the figure's local +z is its front
 }

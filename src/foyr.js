@@ -333,16 +333,18 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
     // the wide shot: the whole room in frame, window at the left, lamp at the right
     camera: { pos: [1.3, 3.1, 6.6], look: [-0.35, 0.75, 0.15] },
     play,
-    /** local = frame offset: 0 while this room is on screen. */
+    /** local = scroll position relative to this floor: 0 on screen, ±1 a floor away. */
     update(t, pointer, local = 0) {
       if (playing) return;                         // the user owns the furniture
-      if (local !== 0) {
+      const away = Math.abs(local);
+      if (away > 0.6) {
+        // mostly out of frame: wind back so the delivery replays next time
         if (onScreen) { onScreen = false; assembly.time = 0; assembly.update(0); assembly._snapped.clear(); setRender(0); }
         return;
       }
-      if (!onScreen) { onScreen = true; since = t; }
-      // a beat after the cut the furniture flies in one by one; then the room renders
-      const elapsed = t - since - 0.5;
+      if (!onScreen) { if (away > 0.35) return; onScreen = true; since = t; }   // the delivery starts once the floor is mostly in view
+      // a beat after arriving the furniture flies in one by one; then the room renders
+      const elapsed = t - since - 0.3;
       const a = clamp(elapsed / 2.4, 0, 1);
       assembly.time = a * assembly.total;
       assembly.update(0);

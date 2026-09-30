@@ -12,7 +12,7 @@ Soft clay. Rounded forms, matte materials, a warm cream and orange base with one
 
 ## The world: one house
 
-The whole site is Prakhar's house, seen from the same high three-quarter angle throughout, like a dollhouse with the front wall removed. Every frame is a room in it. Scrolling snaps from frame to frame with a hard vertical wipe, like levels in a game: no glide, no walking. The figure is already in each room when the frame lands. Rooms not in view are unloaded.
+The whole site is Prakhar's house, a narrow tower seen in section from the same high three-quarter angle throughout, like a dollhouse with the front wall removed. Every frame is one floor of it. Scrolling moves the camera down the building, one storey per frame, and snaps to each floor: mid-scroll you see the floor slab above and the next room coming up from below, so it is plainly one house. No walking: the figure pops out of one room and in on the next. A mini-map of the house on the right shows which floor you are on and takes you to any other. Rooms not in view are unloaded.
 
 There is no text on the frames. A small HUD chip names the room; rooms that can be played show a Play button. In play mode the room takes the pointer (drag, flip views, reset) and one short caption carries the fact that matters and the link.
 
@@ -43,7 +43,7 @@ Two layers, always. The **wide view** shows a room and nothing that needs readin
 
 ## Transitions
 
-- **Between rooms**: the camera glides sideways; the character walks through a doorway in the shared wall ahead of it. One motion, two to three seconds of scroll.
+- **Between rooms**: the camera moves down the building with the scroll, one storey per frame, and settles on the next floor. The character pops out and in at the midpoint.
 - **Into a detail**: click zooms the camera toward the object; copy for that object replaces the room copy. Escape or scroll pulls back.
 - **Mood per room**: the light and the accent colour change as the camera crosses the threshold: cream and orange in the study, dim with warm spots in the living room, white and blue in the design studio, raw plaster and safety-yellow in the renovation, sand and sea-blue in the traveller's room, one warm lamp in the reading corner.
 

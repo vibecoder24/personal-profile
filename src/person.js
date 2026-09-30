@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { C, clay, capsule, sphere, rb } from './room.js';
 
-import { lerp } from './util.js';
+import { lerp, clamp } from './util.js';
 
 const D = Math.PI / 180;
 export const HIPS_SIT = 0.53;      // hips on the chair seat
@@ -131,6 +131,17 @@ export class Person {
       this.legs.push({ hip, knee, side });
     }
     this.pose();
+  }
+
+  /** Pop the figure in or out: 1 full size, 0 gone. Used while the camera moves between floors.
+   *  A scale pop instead of a fade: translucent clay shows the face through the hair. */
+  fade(a) {
+    a = clamp(a, 0, 1);
+    if (this._alpha === a) return;
+    this._alpha = a;
+    const s = a * a * (3 - 2 * a);
+    this.group.scale.setScalar(Math.max(0.001, s));
+    this.group.visible = a > 0.01;
   }
 
   /**

@@ -14,7 +14,6 @@
   </head>
   <body>
     <canvas id="gl"></canvas>
-    <div id="curtain" aria-hidden="true"></div>
     <div id="loader"><i></i></div>
 
     <header id="top">
@@ -25,7 +24,8 @@
       </button>
     </header>
 
-    <nav id="dots" aria-label="Rooms"></nav>
+    <!-- the mini-map: the house in elevation, click a floor to go there -->
+    <svg id="map" aria-label="Rooms" role="navigation"></svg>
 
     <!-- game-style HUD: which frame, and Play where a room can be played -->
     <div id="hud">
