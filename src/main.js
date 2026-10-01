@@ -70,9 +70,15 @@ const playBtn = document.getElementById('play');
 const panel = document.getElementById('panel');
 const panelModes = document.getElementById('panel-modes');
 const caption = document.getElementById('caption');
-document.getElementById('panel-reset').addEventListener('click', () => playing?.reset?.());
-document.getElementById('panel-exit').addEventListener('click', () => exitPlay());
+const panelSwap = document.getElementById('panel-swap');
+const swapLabel = document.getElementById('swap-label');
+for (const b of panelSwap.querySelectorAll('.arrow')) b.addEventListener('click', () => playing?.swap?.(+b.dataset.dir));
+// leaving play: Escape, or simply scrolling on (there is no Exit button, by request)
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && playing) exitPlay(); });
+const leaveOnScroll = () => { if (playing && !playing.dragging && !orbit.drag) exitPlay(); };
+addEventListener('wheel', leaveOnScroll, { passive: true });
+canvas.addEventListener('wheel', leaveOnScroll, { passive: true });
+canvas.addEventListener('touchmove', () => { if (playing && !playing.dragging) exitPlay(); }, { passive: true });
 
 // the mini-map: the house in elevation, one box per floor, the lit one is where you are
 const map = document.getElementById('map');
@@ -141,6 +147,7 @@ function enterPlay() {
   const inst = house.rooms[view].inst;
   if (!inst?.play || playing || !settled) return;
   playing = inst.play;
+  orbit.yaw = 0; orbit.pitch = 0; orbit.drag = null;
   const info = playing.enter();
   document.body.classList.add('playing');
   document.body.style.overflow = 'hidden';
@@ -175,15 +182,28 @@ function rayAt(e) {
   raycaster.setFromCamera(ndc, camera);
   return raycaster.ray;
 }
-canvas.addEventListener('pointerdown', (e) => { if (!playing) return; canvas.setPointerCapture(e.pointerId); if (playing.down(rayAt(e))) canvas.style.cursor = 'grabbing'; });
+// orbit: in play mode a drag that starts on nothing turns the camera round the room
+const orbit = { yaw: 0, pitch: 0, drag: null };
+canvas.addEventListener('pointerdown', (e) => {
+  if (!playing) return;
+  canvas.setPointerCapture(e.pointerId);
+  if (playing.down(rayAt(e))) { canvas.style.cursor = 'grabbing'; return; }
+  if (playing.camera().orbit) { orbit.drag = { x: e.clientX, y: e.clientY, yaw: orbit.yaw, pitch: orbit.pitch }; canvas.style.cursor = 'move'; }
+});
 canvas.addEventListener('pointermove', (e) => {
   if (!playing) return;
+  if (orbit.drag) {
+    // kept within the open front of the room: further round and the side wall fills the view
+    orbit.yaw = clamp(orbit.drag.yaw - (e.clientX - orbit.drag.x) * 0.004, -0.6, 0.6);
+    orbit.pitch = clamp(orbit.drag.pitch + (e.clientY - orbit.drag.y) * 0.003, -0.2, 0.35);
+    return;
+  }
   const r = rayAt(e);
   if (playing.dragging) playing.move(r);
   else canvas.style.cursor = playing.hover(r) ? 'grab' : '';
 });
-canvas.addEventListener('pointerup', (e) => { if (!playing) return; playing.up(); canvas.style.cursor = playing.hover(rayAt(e)) ? 'grab' : ''; });
-canvas.addEventListener('pointercancel', () => playing?.up());
+canvas.addEventListener('pointerup', (e) => { if (!playing) return; orbit.drag = null; playing.up(); canvas.style.cursor = playing.hover(rayAt(e)) ? 'grab' : ''; });
+canvas.addEventListener('pointercancel', () => { orbit.drag = null; playing?.up(); });
 
 // ----------------------------------------------------------------- input
 const pointer = new THREE.Vector2(0, 0);
@@ -264,8 +284,15 @@ function frame() {
     // a play camera above the ceiling (the plan view) needs the floor above out of the way
     const through = c.pos[1] > WALL_H;
     if (through !== lookingThrough) { lookingThrough = through; house.hideAbove(view, through); }
-    camTarget.pos.set(c.pos[0], c.pos[1] - view * H, c.pos[2]);
     camTarget.look.set(c.look[0], c.look[1] - view * H, c.look[2]);
+    camTarget.pos.set(c.pos[0], c.pos[1] - view * H, c.pos[2]);
+    if (c.orbit) {
+      // swing the camera round the look point by the orbit yaw, and tilt it by the pitch
+      _p.subVectors(camTarget.pos, camTarget.look);
+      const r = Math.hypot(_p.x, _p.z), a = Math.atan2(_p.x, _p.z) + orbit.yaw;
+      const el = Math.atan2(_p.y, r) + orbit.pitch, d = Math.hypot(r, _p.y);
+      camTarget.pos.set(camTarget.look.x + Math.sin(a) * Math.cos(el) * d, camTarget.look.y + Math.sin(el) * d, camTarget.look.z + Math.cos(a) * Math.cos(el) * d);
+    }
     const k = dbg.debugProgress != null ? 1 : 1 - Math.exp(-6 * dt);   // the harness snaps; users get the dolly
     camNow.pos.lerp(camTarget.pos, k); camNow.look.lerp(camTarget.look, k);
     camera.position.copy(camNow.pos);
@@ -289,6 +316,13 @@ function frame() {
     camPos.y -= pointer.y * 0.1;
     camera.position.copy(camPos);
     camera.lookAt(camLook);
+  }
+
+  // the swap control follows the selection
+  if (playing) {
+    const sel = playing.selection?.();
+    panelSwap.hidden = !sel;
+    if (sel && swapLabel.textContent !== sel.label) swapLabel.textContent = sel.label;
   }
 
   // the HUD: the caption and Play only when the camera rests on a floor

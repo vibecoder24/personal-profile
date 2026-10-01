@@ -37,12 +37,88 @@ function sofa(width, accent, cushions = [0xf2b45a, 0xf7dcae]) {
     const cu = piece(cw * 0.8, 0.34, 0.16, c, 0.06); cu.position.set(s * (cw / 2 + 0.03), 0.64, -0.2); cu.rotation.set(-0.18, 0, s * 0.06); g.add(cu);
   });
   for (const [x, z] of [[-1, -0.35], [1, -0.35], [-1, 0.35], [1, 0.35]]) { const l = pieceCyl(0.03, 0.035, 0.12, WOOD, 10); l.position.set(x * (width / 2 - 0.15), 0.06, z); g.add(l); }
+  g.userData.width = width;
   return g;
 }
 function rug() {
   const g = new THREE.Group();
   const r = piece(2.6, 0.03, 1.8, 0xf0b45b, 0.015); r.position.y = 0.015; g.add(r);
   const r2 = piece(2.1, 0.032, 1.3, 0xe39a3b, 0.015); r2.position.y = 0.016; g.add(r2);
+  return g;
+}
+function stripedRug() {
+  const g = new THREE.Group();
+  const r = piece(2.6, 0.03, 1.8, 0xf4f0e6, 0.015); r.position.y = 0.015; g.add(r);
+  for (let i = 0; i < 6; i++) { const s = piece(2.4, 0.032, 0.14, i % 2 ? 0x4f6fa8 : 0x8fb3d9, 0.01); s.position.set(0, 0.016, -0.7 + i * 0.28); g.add(s); }
+  return g;
+}
+function roundRug() {
+  const g = new THREE.Group();
+  const r = pieceCyl(1.1, 1.1, 0.03, 0xe8c9a0, 56); r.position.y = 0.015; g.add(r);
+  const r2 = pieceCyl(0.8, 0.8, 0.032, 0xd98a46, 48); r2.position.y = 0.016; g.add(r2);
+  const r3 = pieceCyl(0.45, 0.45, 0.034, 0xe8c9a0, 40); r3.position.y = 0.017; g.add(r3);
+  return g;
+}
+// A square dark table on a cross base, with a bowl
+function squareTable() {
+  const g = new THREE.Group();
+  const top = piece(0.9, 0.05, 0.9, INK, 0.02); top.position.y = 0.42; g.add(top);
+  for (const r of [0, Math.PI / 2]) { const b = piece(1.1, 0.06, 0.08, WOOD, 0.01); b.position.y = 0.03; b.rotation.y = r + Math.PI / 4; g.add(b); const u = piece(0.08, 0.36, 0.08, WOOD, 0.01); u.position.set(0, 0.21, 0); g.add(u); }
+  const bowl = pieceSphere(0.14, 0xf7dcae, 20); bowl.scale.set(1, 0.45, 1); bowl.position.set(0.1, 0.47, 0.05); g.add(bowl);
+  for (let i = 0; i < 4; i++) { const f = pieceSphere(0.045, i % 2 ? 0xd98a46 : 0x8fc94b, 10); f.position.set(0.1 + Math.cos(i * 1.6) * 0.06, 0.52, 0.05 + Math.sin(i * 1.6) * 0.06); g.add(f); }
+  return g;
+}
+// An oval light-wood table on two slab legs, with a stack of magazines
+function ovalTable() {
+  const g = new THREE.Group();
+  const top = pieceCyl(0.5, 0.5, 0.05, 0xf1dcb8, 48); top.scale.set(1.2, 1, 0.7); top.position.y = 0.42; g.add(top);
+  for (const s of [-1, 1]) { const l = piece(0.06, 0.4, 0.5, 0xf1dcb8, 0.015); l.position.set(s * 0.4, 0.2, 0); g.add(l); }
+  const m1 = piece(0.3, 0.02, 0.22, 0x4f6fa8, 0.005); m1.position.set(-0.1, 0.455, 0.02); m1.rotation.y = 0.2; g.add(m1);
+  const m2 = piece(0.28, 0.02, 0.2, 0xd64b5a, 0.005); m2.position.set(-0.08, 0.475, 0.0); m2.rotation.y = -0.1; g.add(m2);
+  return g;
+}
+// A lamp on a curved arm reaching over the room
+function arcLamp() {
+  const g = new THREE.Group();
+  const base = pieceCyl(0.2, 0.22, 0.04, 0xf4f4f2, 24); base.position.y = 0.02; g.add(base);
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.018, 10, 40, Math.PI / 2), clay(WHITE, 0.6)); arc.userData.tint = new THREE.Color(INK); arc.castShadow = true;
+  arc.position.set(0, 0.95, 0.9); arc.rotation.set(0, Math.PI / 2, 0); arc.rotation.x = 0; g.add(arc);
+  const post = pieceCyl(0.018, 0.018, 0.95, INK, 10); post.position.set(0, 0.5, 0); g.add(post);
+  const shade = pieceCyl(0.08, 0.22, 0.24, 0xf2d38a, 28); shade.position.set(0, 1.72, 0.9); g.add(shade);
+  return g;
+}
+// A lamp on three splayed wooden legs with a drum shade
+function tripodLamp() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 3; i++) { const a = i * (Math.PI * 2 / 3); const l = pieceCyl(0.018, 0.024, 1.3, WOOD, 10); l.position.set(Math.cos(a) * 0.16, 0.65, Math.sin(a) * 0.16); l.rotation.set(Math.sin(a) * 0.24, 0, -Math.cos(a) * 0.24); g.add(l); }
+  const shade = pieceCyl(0.24, 0.24, 0.3, 0xf4f4f2, 32); shade.position.y = 1.45; g.add(shade);
+  const band = pieceCyl(0.245, 0.245, 0.03, 0xd98a46, 32); band.position.y = 1.3; g.add(band);
+  return g;
+}
+// A broad-leaved plant in a terracotta pot
+function monstera() {
+  const g = new THREE.Group();
+  const pot = pieceCyl(0.21, 0.17, 0.4, 0xd98a46, 24); pot.position.y = 0.2; g.add(pot);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9 + 0.3, h = 0.6 + (i % 3) * 0.25;
+    const stem = pieceCyl(0.01, 0.014, h, 0x5f9c4a, 8); stem.position.set(Math.cos(a) * 0.08, 0.4 + h / 2, Math.sin(a) * 0.08); stem.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(stem);
+    const leaf = pieceSphere(0.2, i % 2 ? 0x6faf3a : 0x4f8d52, 16); leaf.scale.set(1.3, 0.25, 0.9); leaf.position.set(Math.cos(a) * (0.08 + h * 0.34), 0.4 + h, Math.sin(a) * (0.08 + h * 0.34)); leaf.rotation.set(Math.sin(a) * 0.4, -a, -Math.cos(a) * 0.4); g.add(leaf);
+  }
+  return g;
+}
+// A tall cactus with two arms in a pale pot
+function cactus() {
+  const g = new THREE.Group();
+  const pot = pieceCyl(0.2, 0.16, 0.34, 0xd8d2c8, 24); pot.position.y = 0.17; g.add(pot);
+  const soil = pieceCyl(0.18, 0.18, 0.02, 0x6b4a2b, 20); soil.position.y = 0.34; g.add(soil);
+  const body = pieceCyl(0.11, 0.12, 1.1, 0x5f9c4a, 20); body.position.y = 0.88; g.add(body);
+  const cap = pieceSphere(0.11, 0x5f9c4a, 16); cap.position.y = 1.43; g.add(cap);
+  for (const [s, y, h] of [[-1, 0.9, 0.4], [1, 1.1, 0.3]]) {
+    const out = pieceCyl(0.06, 0.06, 0.22, 0x5f9c4a, 12); out.rotation.z = Math.PI / 2; out.position.set(s * 0.19, y, 0); g.add(out);
+    const up = pieceCyl(0.06, 0.06, h, 0x5f9c4a, 12); up.position.set(s * 0.28, y + h / 2, 0); g.add(up);
+    const tip = pieceSphere(0.06, 0x5f9c4a, 12); tip.position.set(s * 0.28, y + h, 0); g.add(tip);
+  }
+  const flower = pieceSphere(0.05, 0xf26d8a, 12); flower.position.y = 1.5; g.add(flower);
   return g;
 }
 // A round coffee table: a thick wooden top on three splayed legs, a lower shelf, a vase of flowers and two books
@@ -58,11 +134,8 @@ function coffeeTable() {
     l.rotation.set(Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12);
     g.add(l);
   }
-  const vase = pieceCyl(0.05, 0.035, 0.18, 0x3f7ee8, 20); vase.position.set(-0.12, 0.535, -0.05); g.add(vase);
-  for (const [dx, dz, col, h] of [[-0.02, 0.0, 0xf26d8a, 0.2], [0.03, -0.03, 0xf7c948, 0.26], [0.0, 0.035, 0xffffff, 0.23]]) {
-    const stem = pieceCyl(0.005, 0.005, h, 0x6faf3a, 6); stem.position.set(-0.12 + dx, 0.62 + h / 2, -0.05 + dz); g.add(stem);
-    const head = pieceSphere(0.035, col, 12); head.position.set(-0.12 + dx * 2, 0.62 + h, -0.05 + dz * 2); g.add(head);
-  }
+  const bowl = pieceSphere(0.11, 0xf4f0e6, 20); bowl.scale.set(1, 0.4, 1); bowl.position.set(-0.14, 0.46, -0.04); g.add(bowl);
+  for (let i = 0; i < 3; i++) { const f = pieceSphere(0.04, i ? 0xf29a4a : 0x8fc94b, 10); f.position.set(-0.14 + Math.cos(i * 2.1) * 0.045, 0.5, -0.04 + Math.sin(i * 2.1) * 0.045); g.add(f); }
   const book = piece(0.26, 0.035, 0.2, 0xd64b5a, 0.008); book.position.set(0.15, 0.462, 0.08); book.rotation.y = 0.35; g.add(book);
   const book2 = piece(0.22, 0.03, 0.17, 0xf7dcae, 0.008); book2.position.set(0.15, 0.495, 0.08); book2.rotation.y = 0.15; g.add(book2);
   return g;
@@ -156,42 +229,57 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
     const pin = sphere(0.02, clay(0xd64b5a, 0.5), 12); pin.position.set(2.955, y + h / 2 - 0.03, z); g.add(pin);
   };
   sheet(0.6, 0.42, -0.5, 1.75, -0.03, 0);
-  // a rolled plan and a tape measure by the wall: the designer's things
-  const roll = cyl(0.04, 0.04, 0.8, clay(0xf7f2ea, 0.9), 16); roll.position.set(2.7, 0.4, -0.95); roll.rotation.z = 0.2; g.add(roll);
-  const band = cyl(0.043, 0.043, 0.04, clay(accent, 0.7), 16); band.position.set(2.67, 0.55, -0.95); band.rotation.z = 0.2; g.add(band);
-  const tape = cyl(0.06, 0.06, 0.04, clay(0xf1c65a, 0.7), 20); tape.position.set(2.35, 0.02, -1.0); g.add(tape);
 
-  // ---- the furniture: it arrives from a delivery pile at the front-right and lands in place
+  // ---- the furniture: it arrives from a delivery pile at the front-right and lands in place.
+  // Each kind has alternatives the player can swap through; a kind's label names the current one.
+  const VARIANTS = {
+    rug: [['Yellow rug', rug], ['Striped rug', stripedRug], ['Round rug', roundRug]],
+    sofa: [['Blue sofa', () => sofa(2.3, 0x4f6fa8)], ['Sage sofa', () => sofa(2.0, 0x8fb39a, [0xf2b45a, 0xf7dcae])], ['Terracotta sofa', () => sofa(2.6, 0xd98a46, [0xf7dcae, 0x4f6fa8])]],
+    loveseat: [['Sand loveseat', () => sofa(1.5, 0xe8c9a0, [0x4f6fa8, 0xf2b45a])], ['Blue armchair', () => sofa(1.1, 0x4f6fa8, [0xf7dcae, 0xf2b45a])], ['Mustard loveseat', () => sofa(1.5, 0xe0a04a, [0x4f6fa8, 0xf4f0e6])]],
+    table: [['Round table', coffeeTable], ['Square table', squareTable], ['Oval table', ovalTable]],
+    lamp: [['Floor lamp', floorLamp], ['Arc lamp', arcLamp], ['Tripod lamp', tripodLamp]],
+    plant: [['Sunflower', plant], ['Monstera', monstera], ['Cactus', cactus]],
+  };
+  const SOLID = { rug: false };     // the rug is walked on; everything else pushes
   const kinds = [
-    ['rug', rug(), new THREE.Vector3(0.2, 0, 0.6), 0],
-    ['sofa', sofa(2.3, 0x4f6fa8), new THREE.Vector3(0.1, 0, -0.5), 0],
-    ['loveseat', sofa(1.5, 0xe8c9a0, [0x4f6fa8, 0xf2b45a]), new THREE.Vector3(1.8, 0, 0.8), -Math.PI / 2],
-    ['table', coffeeTable(), new THREE.Vector3(0.2, 0, 0.78), 0],
-    ['lamp', floorLamp(), new THREE.Vector3(-2.5, 0, -0.7), 0],
-    ['plant', plant(), new THREE.Vector3(-1.75, 0, -0.8), 0],
+    ['rug', new THREE.Vector3(0.2, 0, 0.6), 0],
+    ['sofa', new THREE.Vector3(0.1, 0, -0.5), 0],
+    ['loveseat', new THREE.Vector3(1.8, 0, 0.8), -Math.PI / 2],
+    ['table', new THREE.Vector3(0.2, 0, 0.78), 0],
+    ['lamp', new THREE.Vector3(-2.5, 0, -0.7), 0],
+    ['plant', new THREE.Vector3(-1.75, 0, -0.8), 0],
   ];
-  // footprints (half extents, local x and z) for the push-apart; the rug is walked on, so it is not solid
-  const FOOT = { rug: [1.3, 0.9, false], sofa: [1.15, 0.48, true], loveseat: [0.75, 0.48, true], table: [0.5, 0.5, true], lamp: [0.2, 0.2, true], plant: [0.24, 0.24, true] };
-  const parts = kinds.map(([k, mesh, to, ry], i) => {
+  const _box = new THREE.Box3();
+  // build variant v of a kind, measure its footprint, hang its contact shadow under it
+  function makePiece(p, v) {
+    const mesh = VARIANTS[p.kind][v][1]();
+    _box.setFromObject(mesh);
+    p.hx = (_box.max.x - _box.min.x) / 2; p.hz = (_box.max.z - _box.min.z) / 2;
+    if (p.solid) mesh.add(contactPool(p.hx + 0.12, p.hz + 0.12, 0.3, 0.036));
+    p.variant = v;
+    return mesh;
+  }
+  const parts = kinds.map(([k, to, ry], i) => {
     const from = new THREE.Vector3(2.4 + (i % 2) * 0.35, 0.02 + i * 0.02, 1.3 + i * 0.2);
-    const [hx, hz, solid] = FOOT[k];
-    // a contact shadow under each solid piece, riding with it (above the rug's top so it shows there too)
-    if (solid) mesh.add(contactPool(hx + 0.12, hz + 0.12, 0.3, 0.036));
-    return { kind: k, mesh, from, to, fromRot: new THREE.Euler(0, -0.6 + i * 0.25, 0), toRot: new THREE.Euler(0, ry, 0), hx, hz, solid };
+    const p = { kind: k, mesh: null, from, to, fromRot: new THREE.Euler(0, -0.6 + i * 0.25, 0), toRot: new THREE.Euler(0, ry, 0), hx: 0, hz: 0, solid: SOLID[k] ?? true, variant: 0 };
+    p.mesh = makePiece(p, 0);
+    return p;
   });
   const assembly = new Assembly(g, parts, { delay: 0, step: 0.22, duration: 0.55, arc: 0.9 });
-  const sofaMesh = parts[1].mesh;
+  const sofaMesh = () => parts[1].mesh;
   // the designer sits on the left cushion and goes wherever the sofa goes: in on the
   // delivery, and around the room when it is dragged. Hips sit 0.07 above the seat top
-  // (the thigh's radius), and HIPS_SIT is where the figure keeps them.
-  // hips far enough forward that the knees clear the seat's front edge and the shins hang in front of it
-  const seatOff = new THREE.Vector3(-0.55, 0, 0.17), _seat = new THREE.Vector3();
+  // (the thigh's radius), and HIPS_SIT is where the figure keeps them; far enough forward
+  // that the knees clear the seat's front edge and the shins hang in front of it.
+  const _seat = new THREE.Vector3();
   const seatSpot = () => {
-    _seat.copy(seatOff).applyEuler(sofaMesh.rotation).add(sofaMesh.position);
-    return { x: _seat.x, y: _seat.y + SEAT_TOP + 0.07 - 0.53, z: _seat.z, ry: sofaMesh.rotation.y, mode: 'sit', type: 0, lounge: 1 };
+    const s = sofaMesh();
+    _seat.set(-(s.userData.width / 2 - 0.6), 0, 0.17).applyEuler(s.rotation).add(s.position);
+    return { x: _seat.x, y: _seat.y + SEAT_TOP + 0.07 - 0.53, z: _seat.z, ry: s.rotation.y, mode: 'sit', type: 0, lounge: 1 };
   };
-  const tinted = [];
-  for (const p of parts) p.mesh.traverse((o) => { if (o.userData.tint) tinted.push(o); });
+  let tinted = [];
+  const collectTint = (mesh) => mesh.traverse((o) => { if (o.userData.tint) tinted.push(o); });
+  for (const p of parts) collectTint(p.mesh);
 
   // ---- the "render" light: warm sun through the window, off until the furniture is in
   const sun = new THREE.SpotLight(0xffd9a6, 0, 12, 0.7, 0.5, 1.0);
@@ -224,8 +312,26 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
   const hit = new THREE.Vector3(), grabOff = new THREE.Vector3();
   let held = null;          // { part, how: 'move' | 'turn' }
   let selected = null;      // the part wearing the rotate ring
-  const pickables = parts.map((p) => p.mesh);
+  let pickables = parts.map((p) => p.mesh);
   const ray = new THREE.Raycaster();
+  // swap the selected piece for the next (or previous) alternative of its kind, in place
+  function swap(p, dir) {
+    const list = VARIANTS[p.kind];
+    const v = (p.variant + dir + list.length) % list.length;
+    const old = p.mesh;
+    const mesh = makePiece(p, v);
+    mesh.position.copy(old.position); mesh.position.y = 0; mesh.rotation.copy(old.rotation);
+    g.remove(old);
+    old.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); });
+    tinted = tinted.filter((o) => { let a = o; while (a && a !== old) a = a.parent; return a !== old; });
+    g.add(mesh); p.mesh = mesh; collectTint(mesh);
+    mesh.traverse((o) => { if (o.userData.tint) o.material.color.copy(o.userData.tint); });   // the room is rendered: full colour
+    mesh.userData.popAt = -1;           // playTick pops it in
+    mesh.scale.setScalar(0.3);
+    pickables = parts.map((q) => q.mesh);
+    settle(p); select(p);
+    snap({ pitch: 1.3, volume: 0.3 });
+  }
   function pick(worldRay) {
     ray.ray.copy(worldRay);
     const hits = ray.intersectObjects(pickables, true);
@@ -276,6 +382,14 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
     if (enterPending) { enterPending = false; enteredAt = t; }
     parts.forEach((p, i) => {
       const m = p.mesh;
+      // a swapped-in piece pops up to size with a little overshoot
+      if (m.userData.popAt != null) {
+        if (m.userData.popAt < 0) m.userData.popAt = t;
+        const k = clamp((t - m.userData.popAt) / 0.35, 0, 1);
+        const s = 0.3 + 0.7 * (1 + 1.7 * Math.pow(k - 1, 3) + 0.7 * Math.pow(k - 1, 2)) ;   // ease out back
+        m.scale.setScalar(k >= 1 ? 1 : s);
+        if (k >= 1) delete m.userData.popAt;
+      }
       const hop = enteredAt >= 0 ? Math.sin(clamp((t - enteredAt - 0.15 - i * 0.12) / 0.45, 0, 1) * Math.PI) * 0.1 : 0;
       const want = (held?.part === p ? 0.06 : hot === p && !held ? 0.03 : 0) + hop;
       m.position.y += (want - m.position.y) * 0.35;
@@ -335,12 +449,12 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
       setRender(1);
       return { modes: [{ id: '3d', label: '3D' }, { id: 'plan', label: 'Plan' }], mode };
     },
-    exit() { playing = false; held = null; hot = null; hint.visible = false; enteredAt = -1; for (const p of parts) p.mesh.position.y = 0; select(null); play.setMode('3d'); },
+    exit() { playing = false; held = null; hot = null; hint.visible = false; enteredAt = -1; for (const p of parts) { p.mesh.position.y = 0; p.mesh.scale.setScalar(1); delete p.mesh.userData.popAt; } select(null); play.setMode('3d'); },
     setMode(id) { mode = id; plan.visible = id === 'plan'; },
     camera() {
       return mode === 'plan'
         ? { pos: [0, 9.6, 0.62], look: [0, 0, 0.6] }
-        : { pos: [1.9, 3.3, 7.0], look: [0.0, 0.5, 0.2] };
+        : { pos: [1.9, 3.5, 8.0], look: [0.0, 0.6, 0.2], orbit: true };
     },
     hover(worldRay) { if (knobHit(worldRay)) { hot = null; return true; } hot = pick(worldRay); return !!hot; },
     down(worldRay) {
@@ -389,19 +503,18 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
       held = null;
       snap({ pitch: 1.1, volume: 0.3 });
     },
-    reset() {
-      for (const p of parts) { p.mesh.position.copy(p.to); p.mesh.rotation.copy(p.toRot); }
-      select(null);
-      snap({ pitch: 0.8, volume: 0.3 });
-    },
+    /** The selected piece, for the swap control: its current name and how many alternatives it has. */
+    selection() { return selected ? { label: VARIANTS[selected.kind][selected.variant][0], index: selected.variant, count: VARIANTS[selected.kind].length } : null; },
+    swap(dir) { if (selected && !held) swap(selected, dir); },
   };
 
   return {
     group: g,
+    __parts: parts,         // for the review harness
     // the designer sits on the sofa, wherever it is right now
     get spot() { return seatSpot(); },
     // the wide shot: the whole room in frame, window at the left, lamp at the right
-    camera: { pos: [1.5, 3.2, 7.2], look: [-0.2, 0.7, 0.1] },
+    camera: { pos: [1.7, 3.6, 8.4], look: [-0.1, 0.85, 0.05] },
     play,
     /** local = scroll position relative to this floor: 0 on screen, ±1 a floor away. */
     update(t, pointer, local = 0) {

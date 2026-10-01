@@ -32,8 +32,12 @@
     <div id="panel" hidden>
       <div class="row">
         <div id="panel-modes" class="modes"></div>
-        <button id="panel-reset" type="button" class="ghost">Reset</button>
-        <button id="panel-exit" type="button" class="ghost">Exit</button>
+        <!-- the swap control: shown while a piece is selected; the arrows cycle its alternatives -->
+        <div id="panel-swap" class="swap" hidden>
+          <button type="button" class="arrow" data-dir="-1" aria-label="Previous option">‹</button>
+          <span id="swap-label"></span>
+          <button type="button" class="arrow" data-dir="1" aria-label="Next option">›</button>
+        </div>
       </div>
     </div>
     <!-- the one line a room gets to say -->
