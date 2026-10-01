@@ -78,23 +78,24 @@ function plant() {
   const g = new THREE.Group();
   const pot = pieceCyl(0.19, 0.15, 0.36, 0xd8d2c8, 24); pot.position.y = 0.18; g.add(pot);
   const band = pieceCyl(0.195, 0.195, 0.06, 0xb9b2a6, 24); band.position.y = 0.33; g.add(band);
-  for (let i = 0; i < 6; i++) {
-    const l = pieceSphere(0.17, i % 2 ? 0x8fc94b : 0x6faf3a, 16);
-    l.scale.set(1, 0.7, 1);
-    l.position.set(Math.cos(i * 1.05) * 0.16, 0.5 + (i % 3) * 0.1, Math.sin(i * 1.05) * 0.16);
+  // a little foliage at the base, then one tall sunflower with a big face turned to the room.
+  // The stem sits behind the head (z < head z) so it never crosses the face.
+  for (let i = 0; i < 3; i++) {
+    const l = pieceSphere(0.15, i % 2 ? 0x8fc94b : 0x6faf3a, 16);
+    l.scale.set(1, 0.6, 1);
+    l.position.set(Math.cos(i * 2.1) * 0.1, 0.44, Math.sin(i * 2.1) * 0.1 - 0.02);
     g.add(l);
   }
-  // one tall sunflower out of the middle, its face turned to the room
-  const stem = pieceCyl(0.014, 0.02, 0.95, 0x5f9c4a, 10); stem.position.set(0.02, 0.36 + 0.475, 0); stem.rotation.z = -0.04; g.add(stem);
-  for (const [y, s] of [[0.78, -1], [1.0, 1]]) { const leaf = pieceSphere(0.11, 0x6faf3a, 14); leaf.scale.set(1.4, 0.35, 0.7); leaf.position.set(s * 0.12, y, 0.02); leaf.rotation.z = s * 0.5; g.add(leaf); }
-  const head = new THREE.Group(); head.position.set(0.04, 1.36, 0.02); head.rotation.x = 0.45; g.add(head);
-  const disc = pieceCyl(0.12, 0.12, 0.05, 0x5b3a1e, 32); disc.rotation.x = Math.PI / 2; head.add(disc);
-  const inner = pieceCyl(0.07, 0.07, 0.052, 0x3e2714, 24); inner.rotation.x = Math.PI / 2; head.add(inner);
-  for (let i = 0; i < 16; i++) {
-    const a = i * (Math.PI * 2 / 16);
-    const petal = pieceSphere(0.07, i % 2 ? 0xf7c948 : 0xf2b53a, 12);
-    petal.scale.set(0.5, 1.25, 0.28);
-    petal.position.set(Math.cos(a) * 0.19, Math.sin(a) * 0.19, 0.005);
+  const stem = pieceCyl(0.016, 0.022, 1.0, 0x5f9c4a, 10); stem.position.set(0, 0.36 + 0.5, -0.04); g.add(stem);
+  const leaf = pieceSphere(0.12, 0x6faf3a, 14); leaf.scale.set(1.5, 0.3, 0.7); leaf.position.set(-0.14, 0.95, -0.02); leaf.rotation.z = -0.45; g.add(leaf);
+  const head = new THREE.Group(); head.position.set(0, 1.4, 0.1); head.rotation.x = 0.35; g.add(head);
+  const disc = pieceCyl(0.17, 0.17, 0.06, 0x5b3a1e, 36); disc.rotation.x = Math.PI / 2; head.add(disc);
+  const inner = pieceCyl(0.1, 0.1, 0.064, 0x3e2714, 28); inner.rotation.x = Math.PI / 2; head.add(inner);
+  for (let i = 0; i < 18; i++) {
+    const a = i * (Math.PI * 2 / 18);
+    const petal = pieceSphere(0.09, i % 2 ? 0xf7c948 : 0xf2b53a, 12);
+    petal.scale.set(0.5, 1.4, 0.26);
+    petal.position.set(Math.cos(a) * 0.27, Math.sin(a) * 0.27, 0.0);
     petal.rotation.z = a - Math.PI / 2;
     head.add(petal);
   }
@@ -124,25 +125,29 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
   // from the rod in its own group so it can sway (see update)
   const CURTAIN = 0xe9a86a;
   const rod = cyl(0.016, 0.016, 2.3, ink, 12); rod.rotation.z = Math.PI / 2; rod.position.set(-1.2, 2.52, -1.1); g.add(rod);
+  // untied: each panel hangs loose from the rod in folds, and the folds drift in the air (see update)
   const curtains = [];
   for (const s of [-1, 1]) {
     const finial = sphere(0.035, ink, 12); finial.position.set(-1.2 + s * 1.15, 2.52, -1.1); g.add(finial);
-    const cx = -1.2 + s * 0.95;
-    const cur = new THREE.Group(); cur.position.set(cx, 2.52, -1.1); g.add(cur); curtains.push(cur);
-    const panel = rb(0.3, 1.62, 0.1, clay(CURTAIN, 0.9), 0.05); panel.position.set(0, -0.81, -0.02); cur.add(panel);
-    // three soft folds down the front of the panel
-    for (const f of [-1, 0, 1]) { const fold = cyl(0.045, 0.045, 1.58, clay(CURTAIN, 0.9), 12); fold.position.set(f * 0.095, -0.81, 0.03); cur.add(fold); }
-    // a tieback holds it open
-    const tie = rb(0.34, 0.05, 0.14, clay(0xd9a86c, 0.8), 0.02); tie.position.set(0, -1.37, 0); cur.add(tie);
+    const cx = -1.2 + s * 0.98;
+    const cur = new THREE.Group(); cur.position.set(cx, 2.52, -1.1); g.add(cur);
+    const folds = [];
+    for (const f of [-2, -1, 0, 1, 2]) {
+      const fold = cyl(0.05, 0.06, 1.7, clay(CURTAIN, 0.9), 14);
+      fold.position.set(f * 0.085, -0.85, (f % 2 ? 0.0 : 0.045));
+      cur.add(fold); folds.push(fold);
+    }
+    curtains.push({ group: cur, folds, side: s });
   }
 
-  // one small print on the wall above the sofa's right end (the big landscape used to run into the curtain)
-  const painting = (w, h, x, y, variant) => {
-    const frame = rb(w + 0.08, h + 0.08, 0.04, wood, 0.01); frame.position.set(x, y, -1.225); g.add(frame);
-    const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: artTexture(w / h, variant), roughness: 0.9 }));
-    art.position.set(x, y, -1.2); g.add(art);
-  };
-  painting(0.42, 0.52, 1.0, 1.9, 1);
+  // one big framed drawing over the sofa: the floor plan of this very room, drafted in ink
+  {
+    const w = 1.3, h = 0.85, x = 1.25, y = 1.95;
+    const frame = rb(w + 0.1, h + 0.1, 0.05, ink, 0.01); frame.position.set(x, y, -1.225); g.add(frame);
+    const mount = rb(w + 0.02, h + 0.02, 0.052, white, 0.005); mount.position.set(x, y, -1.222); g.add(mount);
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.12, h - 0.12), new THREE.MeshStandardMaterial({ map: roomPlanArt(), roughness: 0.95 }));
+    art.position.set(x, y, -1.195); g.add(art);
+  }
 
   // the designer's drawing, pinned to the side wall by the door
   const sheet = (w, h, z, y, rot, variant) => {
@@ -400,8 +405,13 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
     play,
     /** local = scroll position relative to this floor: 0 on screen, ±1 a floor away. */
     update(t, pointer, local = 0) {
-      // the curtains sway in a draught from the open window, whatever else is going on
-      curtains.forEach((c, i) => { c.rotation.x = Math.sin(t * 0.9 + i * 2.1) * 0.035; c.rotation.z = (i ? 1 : -1) * Math.sin(t * 0.6 + i) * 0.012; });
+      // the curtains move in the air from the open window: the whole panel swings out from the
+      // wall, and each fold drifts on its own phase so the cloth ripples rather than rocks
+      curtains.forEach((c, i) => {
+        c.group.rotation.x = 0.05 + Math.sin(t * 0.8 + i * 2.1) * 0.05;
+        c.group.rotation.z = c.side * (0.03 + Math.sin(t * 0.55 + i) * 0.02);
+        c.folds.forEach((f, j) => { f.rotation.x = Math.sin(t * 1.3 + j * 0.9 + i) * 0.03; f.position.z = (j % 2 ? 0.0 : 0.045) + Math.sin(t * 1.1 + j * 1.4) * 0.02; });
+      });
       if (playing) { playTick(t); return; }        // the user owns the furniture; we only lift and hop
       const away = Math.abs(local);
       if (away > 0.6) {
@@ -436,18 +446,57 @@ function garden() {
   sky.position.set(0, 1.65, -4.6); g.add(sky);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(5.9, 3.3), new THREE.MeshStandardMaterial({ color: 0x9ccf7e, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0.02, -2.95); ground.receiveShadow = true; g.add(ground);
+  // a quiet distance: low hills far back so most of the window is sky, a few small trees on them
   const hill = (x, y, z, sx2, sy, sz, col) => { const h = sphere(1, clay(col, 1), 28); h.scale.set(sx2, sy, sz); h.position.set(x, y, z); h.castShadow = false; g.add(h); };
-  // everything stays behind the wall's back face (z < -1.41): the near hill once poked into the room
-  hill(-0.6, -0.3, -3.0, 2.4, 1.3, 1.1, 0xb4dc93);     // near, pale
-  hill(1.6, -0.1, -3.7, 2.0, 1.5, 1.0, 0x8cc26e);      // middle
-  hill(-1.6, 0.0, -4.2, 2.6, 1.9, 0.8, 0x6faf5a);      // far, darkest
-  const trunk = cyl(0.04, 0.055, 0.9, clay(0x8b5e3c, 0.9), 10); trunk.position.set(-2.1, 0.75, -3.2); trunk.castShadow = false; g.add(trunk);
-  for (const [dx, dy, r] of [[0, 0.4, 0.34], [-0.24, 0.2, 0.26], [0.26, 0.24, 0.27], [0.04, 0.68, 0.24]]) { const c = sphere(r, clay(0x5f9c4a, 1), 18); c.position.set(-2.1 + dx, 1.25 + dy, -3.2); c.castShadow = false; g.add(c); }
-  const sun = sphere(0.26, new THREE.MeshBasicMaterial({ color: 0xfbe08a }), 20); sun.position.set(-0.3, 2.55, -4.4); g.add(sun);
+  hill(-1.0, -0.5, -4.3, 3.2, 1.1, 0.9, 0xb9dc9c);     // near, pale
+  hill(1.8, -0.4, -4.5, 2.6, 1.0, 0.8, 0x9ccb82);      // far
+  const tree = (x, z, s) => {
+    const trunk = cyl(0.02 * s, 0.028 * s, 0.3 * s, clay(0x8b5e3c, 0.9), 8); trunk.position.set(x, 0.55 + 0.15 * s, z); trunk.castShadow = false; g.add(trunk);
+    const crown = sphere(0.16 * s, clay(0x6faf5a, 1), 14); crown.position.set(x, 0.55 + 0.38 * s, z); crown.scale.set(1, 1.25, 1); crown.castShadow = false; g.add(crown);
+  };
+  tree(-2.3, -4.0, 1.0); tree(-1.7, -4.05, 0.8); tree(0.2, -4.1, 0.9); tree(1.2, -4.15, 0.7);
+  const sun = sphere(0.22, new THREE.MeshBasicMaterial({ color: 0xfbe9a8 }), 20); sun.position.set(0.1, 2.75, -4.5); g.add(sun);
   const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const cloud = (x, y, z, s) => { for (const [dx, dy, r] of [[0, 0, 0.26], [-0.26, 0.06, 0.18], [0.28, 0.04, 0.2], [0.06, -0.12, 0.18]]) { const c = sphere(r * s, cloudMat, 12); c.position.set(x + dx * s, y + dy * s, z); g.add(c); } };
-  cloud(-2.0, 2.6, -3.9, 1.0); cloud(0.6, 2.85, -4.1, 0.75);
+  const cloud = (x, y, z, s) => { for (const [dx, dy, r] of [[0, 0, 0.22], [-0.24, 0.05, 0.15], [0.25, 0.03, 0.17]]) { const c = sphere(r * s, cloudMat, 12); c.position.set(x + dx * s, y + dy * s, z); g.add(c); } };
+  cloud(-1.9, 2.5, -4.4, 0.8);
   return g;
+}
+
+/** The drawing over the sofa: this room's floor plan, drafted in ink on cream. No words. */
+function roomPlanArt() {
+  const W = 1024, H = 672;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f7f1e4'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#d9d2c2'; x.lineWidth = 1;
+  for (let i = 0; i < W; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+  for (let j = 0; j < H; j += 32) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
+  // the room: 6 × 3.85 m, drawn 128 px/m, walls as thick ink
+  const px = 128, ox = 128, oy = 96, rw = 6 * px, rh = 3.85 * px;
+  x.strokeStyle = '#1c2340'; x.lineWidth = 12; x.strokeRect(ox, oy, rw, rh);
+  // window gap in the back wall and a door swing on the left
+  x.strokeStyle = '#f7f1e4'; x.lineWidth = 14; x.beginPath(); x.moveTo(ox + 1.05 * px, oy); x.lineTo(ox + 2.55 * px, oy); x.stroke();
+  x.strokeStyle = '#1c2340'; x.lineWidth = 3; x.beginPath(); x.moveTo(ox + 1.05 * px, oy - 10); x.lineTo(ox + 2.55 * px, oy - 10); x.moveTo(ox + 1.05 * px, oy + 10); x.lineTo(ox + 2.55 * px, oy + 10); x.stroke();
+  x.strokeStyle = '#f7f1e4'; x.lineWidth = 14; x.beginPath(); x.moveTo(ox, oy + 1.3 * px); x.lineTo(ox, oy + 2.25 * px); x.stroke();
+  x.strokeStyle = '#1c2340'; x.lineWidth = 3; x.beginPath(); x.moveTo(ox, oy + 1.3 * px); x.lineTo(ox + 0.95 * px, oy + 1.3 * px); x.arc(ox, oy + 1.3 * px, 0.95 * px, 0, Math.PI / 2); x.stroke();
+  // furniture outlines, in the plan's own symbols
+  const rr = (cx, cy, w, h, r) => { x.beginPath(); x.roundRect(cx - w / 2, cy - h / 2, w, h, r); x.stroke(); };
+  x.lineWidth = 4;
+  rr(ox + 3.1 * px, oy + 0.75 * px, 2.3 * px, 0.95 * px, 16);            // sofa
+  rr(ox + 3.1 * px, oy + 0.6 * px, 1.86 * px, 0.3 * px, 10);             // its back cushions
+  rr(ox + 4.8 * px, oy + 2.05 * px, 0.95 * px, 1.5 * px, 16);            // loveseat
+  x.beginPath(); x.arc(ox + 3.2 * px, oy + 2.03 * px, 0.46 * px, 0, Math.PI * 2); x.stroke();   // round table
+  x.setLineDash([10, 8]); rr(ox + 3.2 * px, oy + 1.85 * px, 2.6 * px, 1.8 * px, 6); x.setLineDash([]);   // rug
+  x.beginPath(); x.arc(ox + 0.5 * px, oy + 0.55 * px, 0.18 * px, 0, Math.PI * 2); x.stroke();     // lamp
+  x.beginPath(); x.arc(ox + 1.25 * px, oy + 0.45 * px, 0.2 * px, 0, Math.PI * 2); x.stroke();     // plant
+  // a dimension line under the plan, and a north arrow
+  x.lineWidth = 2; x.beginPath(); x.moveTo(ox, oy + rh + 40); x.lineTo(ox + rw, oy + rh + 40); x.moveTo(ox, oy + rh + 30); x.lineTo(ox, oy + rh + 50); x.moveTo(ox + rw, oy + rh + 30); x.lineTo(ox + rw, oy + rh + 50); x.stroke();
+  x.beginPath(); x.moveTo(W - 90, 110); x.lineTo(W - 72, 150); x.lineTo(W - 90, 140); x.lineTo(W - 108, 150); x.closePath(); x.fillStyle = '#1c2340'; x.fill();
+  x.beginPath(); x.arc(W - 90, 130, 34, 0, Math.PI * 2); x.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
 }
 
 /** A mask for the wallpaper plane: white everywhere but the window opening. */
