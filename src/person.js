@@ -79,11 +79,7 @@ export class Person {
     cap.rotation.x = -0.32;
     cap.castShadow = true;
     this.head.add(cap);
-    const front = sphere(0.08, hair, 20);
-    front.scale.set(2.0, 0.5, 0.8);
-    front.position.set(0, 0.19, 0.16);
-    front.rotation.x = -0.3;
-    this.head.add(front);
+    // (an earlier front tuft stuck out like a visor; the cap alone reads as short hair)
 
     // arms: shoulder → elbow → hand
     this.arms = [];
@@ -173,8 +169,9 @@ export class Person {
       const ph = stride + (side < 0 ? 0 : Math.PI);
       const swing = -Math.sin(ph) * 28 * D * walk;                    // forward at ph = π/2
       const bend = Math.max(0, Math.cos(ph)) * 55 * D * walk;         // lifts the foot mid-swing
-      hip.rotation.x = lerp(-88 * D, swing, s);
-      knee.rotation.x = lerp(90 * D, bend, s);
+      // on a sofa (lounge) the thighs slope down and the shins hang straight, so the feet reach the floor
+      hip.rotation.x = lerp(lerp(-88, -66, lounge) * D, swing, s);
+      knee.rotation.x = lerp(lerp(90, 66, lounge) * D, bend, s);
     }
     this.head.rotation.y = lookX * 30 * D;
     this.head.rotation.x = -lookY * 12 * D;

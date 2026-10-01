@@ -8,7 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { rooms } from './content.js';
 import { C } from './room.js';
 import { Person } from './person.js';
-import { House, H } from './house.js';
+import { House, H, WALL_H } from './house.js';
 import { initSoundToggle, snap } from './audio.js';
 import { damp, clamp } from './util.js';
 
@@ -118,14 +118,20 @@ function setView(i) {
   house.ensure(i);
   const r = rooms[i];
   floorEls.forEach((g, j) => g.classList.toggle('on', j === i));
-  // the one line a room gets to say, on the frame and in play mode alike
-  caption.hidden = !r.caption;
-  caption.innerHTML = r.caption ? r.caption + (r.link ? ` <a href="${r.link.href}" target="_blank" rel="noopener">${r.link.label} ↗</a>` : '') : '';
+  fillCaption(i);
   if (was >= 0) snap({ pitch: 0.7, volume: 0.2 });
+}
+/** The one line a room gets to say; in play mode it becomes the how-to. */
+function fillCaption(i, play = false) {
+  const r = rooms[i];
+  const text = play && r.playCaption ? r.playCaption : r.caption;
+  caption.hidden = !text;
+  caption.innerHTML = text ? text + (r.link ? ` <a href="${r.link.href}" target="_blank" rel="noopener">${r.link.label} ↗</a>` : '') : '';
 }
 
 // ----------------------------------------------------------------- play mode
 let playing = null;        // the room's play API while in play mode
+let lookingThrough = false; // the floor above is hidden for a plan view
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const camTarget = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
@@ -140,6 +146,7 @@ function enterPlay() {
   document.body.style.overflow = 'hidden';
   panel.hidden = false;
   playBtn.hidden = true;
+  fillCaption(view, true);
   panelModes.innerHTML = '';
   for (const m of info.modes) {
     const b = document.createElement('button');
@@ -154,9 +161,11 @@ function exitPlay() {
   if (!playing) return;
   playing.exit();
   playing = null;
+  if (lookingThrough) { lookingThrough = false; house.hideAbove(view, false); }
   document.body.classList.remove('playing');
   document.body.style.overflow = '';
   panel.hidden = true;
+  fillCaption(view);
   canvas.style.cursor = '';
 }
 playBtn.addEventListener('click', enterPlay);
@@ -252,6 +261,9 @@ function frame() {
     camera.lookAt(...dbg.debugCam.look);
   } else if (playing) {
     const c = playing.camera();
+    // a play camera above the ceiling (the plan view) needs the floor above out of the way
+    const through = c.pos[1] > WALL_H;
+    if (through !== lookingThrough) { lookingThrough = through; house.hideAbove(view, through); }
     camTarget.pos.set(c.pos[0], c.pos[1] - view * H, c.pos[2]);
     camTarget.look.set(c.look[0], c.look[1] - view * H, c.look[2]);
     const k = dbg.debugProgress != null ? 1 : 1 - Math.exp(-6 * dt);   // the harness snaps; users get the dolly

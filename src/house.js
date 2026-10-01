@@ -23,7 +23,7 @@ export const DOOR = { z: 0.55, w: 0.95, h: 2.1 };  // a door in the left wall of
 export const moods = {
   desk:    { bg: 0xf6efe2, ink: 0x1c2340, sky: 0xfff7ea, ground: 0xd9c6a6, key: 0xfff2df, keyI: 2.0, fillI: 0.5, env: 0.45, floor: 0xe8dbc4, wall: 0xf1e7d5, accent: 0xf29a4a },
   gallery: { bg: 0x362d28, ink: 0xf6efe2, sky: 0x9a8371, ground: 0x3a2f28, key: 0xffd6a0, keyI: 1.5, fillI: 0.2,  env: 0.2,  floor: 0x67574a, wall: 0x7b695b, accent: 0xf2b45a },
-  foyr:    { bg: 0xf4f7fb, ink: 0x1c2340, sky: 0xffffff, ground: 0xdfe6f0, key: 0xffffff, keyI: 2.3, fillI: 0.7, env: 0.6,  floor: 0xe3e8ef, wall: 0xf5f7fa, accent: 0x3f7ee8 },
+  foyr:    { bg: 0xeef3f1, ink: 0x1c2340, sky: 0xffffff, ground: 0xdfe6f0, key: 0xffffff, keyI: 2.3, fillI: 0.7, env: 0.6,  floor: 0xe6dac6, wall: 0xd6e2dc, accent: 0x3f7ee8 },
   zermit:  { bg: 0xebe5da, ink: 0x1c2340, sky: 0xfff3e0, ground: 0xcbbfae, key: 0xfff0d8, keyI: 1.9, fillI: 0.4, env: 0.4,  floor: 0xd6ccbd, wall: 0xe2dbce, accent: 0xf5c400 },
   travel:  { bg: 0xf7efe0, ink: 0x1c2340, sky: 0xfff8ec, ground: 0xe6d3b0, key: 0xfff4e2, keyI: 2.1, fillI: 0.5, env: 0.5,  floor: 0xe9dabb, wall: 0xf5ecd9, accent: 0x3aa7c9 },
   about:   { bg: 0x3e322a, ink: 0xf6efe2, sky: 0xa08a74, ground: 0x3a2f28, key: 0xffd08a, keyI: 1.6, fillI: 0.15, env: 0.2,  floor: 0x6a5849, wall: 0x7e6a58, accent: 0xf2a54a },
@@ -159,9 +159,17 @@ export class House {
       const roof = rb(span + 0.5, SLAB, depth + WALL_T + 0.4, slabMat, 0.04);
       roof.position.set(0, WALL_H + SLAB / 2, (BACK_Z - WALL_T + FRONT_Z) / 2);
       roof.castShadow = roof.receiveShadow = false;
+      roof.userData.roof = true;
       g.add(roof);
     }
     return g;
+  }
+
+  /** Hide what sits over room i (the floor above, or the roof) so a camera above the ceiling can look in. */
+  hideAbove(i, hidden) {
+    const above = this.rooms[i - 1];
+    if (above) { if (above.shell) above.shell.visible = !hidden; if (above.inst) above.inst.group.visible = !hidden; }
+    else this.rooms[i]?.shell?.traverse((o) => { if (o.userData.roof) o.visible = !hidden; });
   }
 
   // ------------------------------------------------------------ the figure
