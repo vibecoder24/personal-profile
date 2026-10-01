@@ -30,6 +30,11 @@ export const moods = {
   contact: { bg: 0xf6efe2, ink: 0x1c2340, sky: 0xfff7ea, ground: 0xd9c6a6, key: 0xfff2df, keyI: 2.0, fillI: 0.5, env: 0.45, floor: 0xe8dbc4, wall: 0xf1e7d5, accent: 0xf29a4a },
 };
 
+// Window openings in the back wall, by room id (room-local x, y of the centre, width, height).
+export const OPENINGS = {
+  foyr: { x: -1.2, y: 1.75, w: 1.56, h: 1.16 },
+};
+
 // What to load for each room. Each module exports build({ index, accent })
 // returning { group, spot, camera?, update?, play?, dispose? }. Everything but
 // the study and the studio is a grey box until its step in the build order.
@@ -127,10 +132,23 @@ export class House {
     slab.castShadow = false; slab.receiveShadow = false;
     g.add(slab);
 
-    const back = rb(span, WALL_H, WALL_T, wallMat, 0.02);
-    back.position.set(0, WALL_H / 2, BACK_Z - WALL_T / 2);
-    back.castShadow = false;
-    g.add(back);
+    // the back wall, built around any window opening the room declares so the outside can be seen through it
+    const op = OPENINGS[r.id];
+    const backPiece = (x0, x1, y0, y1) => {
+      if (x1 - x0 < 0.01 || y1 - y0 < 0.01) return;
+      const m = rb(x1 - x0, y1 - y0, WALL_T, wallMat, 0.02);
+      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, BACK_Z - WALL_T / 2);
+      m.castShadow = false;
+      g.add(m);
+    };
+    if (!op) backPiece(-span / 2, span / 2, 0, WALL_H);
+    else {
+      const x0 = op.x - op.w / 2, x1 = op.x + op.w / 2, y0 = op.y - op.h / 2, y1 = op.y + op.h / 2;
+      backPiece(-span / 2, x0, 0, WALL_H);
+      backPiece(x1, span / 2, 0, WALL_H);
+      backPiece(x0, x1, 0, y0);
+      backPiece(x0, x1, y1, WALL_H);
+    }
 
     // side walls stay out of the shadow map entirely: under VSM a receiver is
     // drawn into the map as well, and a 3 m wall would shade half its room
