@@ -7,7 +7,7 @@
 // Room-local space: x in [-3, 3], back wall at z = -1.25, front edge z = 2.6.
 
 import * as THREE from 'three';
-import { clay, rb, sphere, cyl } from './room.js';
+import { clay, rb, sphere, cyl, contactPool } from './room.js';
 import { Assembly } from './assembly.js';
 import { snap } from './audio.js';
 import { clamp } from './util.js';
@@ -77,7 +77,6 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
   winGlass.position.set(-1.2, 1.75, -1.185); g.add(winGlass);
   const mullion = rb(0.04, 1.1, 0.03, white, 0.01); mullion.position.set(-1.2, 1.75, -1.17); g.add(mullion);
   const sill = rb(1.8, 0.05, 0.14, white, 0.015); sill.position.set(-1.2, 1.08, -1.16); g.add(sill);
-  const skirting = rb(6, 0.1, 0.03, white, 0.01); skirting.position.set(0, 0.05, -1.235); g.add(skirting);
 
   // curtains: a rod above the window with a soft panel drawn back to each side
   const CURTAIN = 0xe9a86a;
@@ -126,6 +125,8 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
   const parts = kinds.map(([k, mesh, to], i) => {
     const from = new THREE.Vector3(2.5 + (i % 2) * 0.3, 0.02 + i * 0.02, 1.4 + i * 0.22);
     const [hx, hz, solid] = FOOT[k];
+    // a contact shadow under each solid piece, riding with it (above the rug's top so it shows there too)
+    if (solid) mesh.add(contactPool(hx + 0.12, hz + 0.12, 0.3, 0.036));
     return { kind: k, mesh, from, to, fromRot: new THREE.Euler(0, -0.6 + i * 0.25, 0), toRot: new THREE.Euler(0, 0, 0), hx, hz, solid };
   });
   const assembly = new Assembly(g, parts, { delay: 0, step: 0.22, duration: 0.55, arc: 0.9 });

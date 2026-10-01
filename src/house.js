@@ -108,14 +108,20 @@ export class House {
     g.position.y = -r.i * H;
     this.group.add(g);
     const depth = FRONT_Z - BACK_Z, span = W + 2 * WALL_T;
-    const wallMat = clay(r.mood.wall, 0.95);
+    // walls are plaster (a faint grain), floors are planks; both are near-white maps tinted by the mood
+    const wallMat = clay(r.mood.wall, 0.95); wallMat.map = plaster();
     const slabMat = clay(0xf1e7d5, 0.95);
 
     // the floor slab: the room's floor on top, the storey below's ceiling underneath, a cream edge to the front
-    const floor = rb(W, 0.04, depth, clay(r.mood.floor, 0.95), 0.01);
+    const floorMat = clay(r.mood.floor, 0.9); floorMat.map = planks();
+    const floor = rb(W, 0.04, depth, floorMat, 0.01);
     floor.position.set(0, -0.02, (BACK_Z + FRONT_Z) / 2);
     floor.castShadow = false;
     g.add(floor);
+    // skirting along the back and side walls
+    const skirtMat = clay(0xffffff, 0.8);
+    const skirtBack = rb(W, 0.11, 0.03, skirtMat, 0.008); skirtBack.position.set(0, 0.055, BACK_Z + 0.015); skirtBack.castShadow = false; g.add(skirtBack);
+    for (const s of [-1, 1]) { const sk = rb(0.03, 0.11, depth, skirtMat, 0.008); sk.position.set(s * (W / 2 - 0.015), 0.055, (BACK_Z + FRONT_Z) / 2); sk.castShadow = sk.receiveShadow = false; g.add(sk); }
     const slab = rb(span, SLAB, depth + WALL_T, slabMat, 0.03);
     slab.position.set(0, -SLAB / 2 - 0.02, (BACK_Z - WALL_T + FRONT_Z) / 2);
     slab.castShadow = false; slab.receiveShadow = false;
@@ -183,4 +189,61 @@ export class House {
     for (const k of ['keyI', 'fillI', 'env']) o[k] = lerp(A[k], B[k], t);
     return o;
   }
+}
+
+// ------------------------------------------------------------ surface maps
+// Near-white canvas maps with a little variation, shared by every floor; the
+// material colour (from the mood) does the tinting.
+let _plaster = null, _planks = null;
+function plaster() {
+  if (_plaster) return _plaster;
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  // soft blotches, then a fine grain
+  for (let i = 0; i < 60; i++) {
+    const r = 40 + rnd() * 120, gx = rnd() * S, gy = rnd() * S;
+    const gr = x.createRadialGradient(gx, gy, 0, gx, gy, r);
+    const a = 0.008 + rnd() * 0.012;
+    gr.addColorStop(0, `rgba(${rnd() > 0.5 ? '90,70,50' : '255,240,220'},${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gr; x.fillRect(gx - r, gy - r, r * 2, r * 2);
+  }
+  const img = x.getImageData(0, 0, S, S), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * 6; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  x.putImageData(img, 0, 0);
+  _plaster = new THREE.CanvasTexture(c);
+  _plaster.wrapS = _plaster.wrapT = THREE.RepeatWrapping;
+  _plaster.repeat.set(3, 2);
+  _plaster.colorSpace = THREE.SRGBColorSpace;
+  return _plaster;
+}
+function planks() {
+  if (_planks) return _planks;
+  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
+  let seed = 3;
+  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  const rows = 8, pw = S / rows;      // planks run along x; each row is one plank width
+  for (let r = 0; r < rows; r++) {
+    let px = -rnd() * 300;
+    while (px < S) {
+      const len = 250 + rnd() * 300;
+      const tone = 235 + Math.floor(rnd() * 20);
+      x.fillStyle = `rgb(${tone},${tone - 2},${tone - 5})`;
+      x.beginPath(); x.roundRect(px + 2, r * pw + 2, len - 4, pw - 4, 6); x.fill();
+      px += len;
+    }
+  }
+  // the seams between planks, soft
+  x.strokeStyle = 'rgba(120,90,60,0.26)'; x.lineWidth = 4;
+  for (let r = 0; r <= rows; r++) { x.beginPath(); x.moveTo(0, r * pw); x.lineTo(S, r * pw); x.stroke(); }
+  _planks = new THREE.CanvasTexture(c);
+  _planks.wrapS = _planks.wrapT = THREE.RepeatWrapping;
+  _planks.repeat.set(2, 2.4);
+  _planks.colorSpace = THREE.SRGBColorSpace;
+  _planks.anisotropy = 8;
+  return _planks;
 }
