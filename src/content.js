@@ -25,7 +25,7 @@ export const rooms = [
     id: 'foyr', label: 'Foyr Neo', hud: 'Design studio',
     // the one line on the frame (and in play mode)
     caption: 'Co-founded Foyr, a design tool for interiors, and ran product there for eight years. Press Play to rearrange the room.',
-    playCaption: 'Drag a piece to move it. Click one to turn it by the knob or swap it with the arrows. Drag the floor to look around. Scroll on when done.',
+    playCaption: 'Drag a piece to move it. Click one to turn it by the knob or pick another from the pictures. Drag the floor to look around. Scroll on when done.',
     link: { label: 'foyr.com', href: 'https://foyr.com' },
   },
   { id: 'gallery', label: 'Photography', hud: 'Living room' },

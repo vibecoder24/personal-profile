@@ -70,9 +70,20 @@ const playBtn = document.getElementById('play');
 const panel = document.getElementById('panel');
 const panelModes = document.getElementById('panel-modes');
 const caption = document.getElementById('caption');
+// the picker: pictures of the selected piece's options; it opens the moment a piece is selected
 const panelSwap = document.getElementById('panel-swap');
-const swapLabel = document.getElementById('swap-label');
-for (const b of panelSwap.querySelectorAll('.arrow')) b.addEventListener('click', () => playing?.swap?.(+b.dataset.dir));
+let pickerKind = null;
+function fillPicker(sel) {
+  pickerKind = sel.kind;
+  panelSwap.innerHTML = '';
+  for (const o of sel.options) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt'; b.title = o.label; b.dataset.index = o.index;
+    const img = document.createElement('img'); img.src = o.src; img.alt = o.label; b.appendChild(img);
+    b.addEventListener('click', () => playing?.swapTo?.(o.index));
+    panelSwap.appendChild(b);
+  }
+}
 // leaving play: Escape, or simply scrolling on (there is no Exit button, by request)
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && playing) exitPlay(); });
 const leaveOnScroll = () => { if (playing && !playing.dragging && !orbit.drag) exitPlay(); };
@@ -148,7 +159,8 @@ function enterPlay() {
   if (!inst?.play || playing || !settled) return;
   playing = inst.play;
   orbit.yaw = 0; orbit.pitch = 0; orbit.drag = null;
-  const info = playing.enter();
+  const info = playing.enter({ renderer });
+  pickerKind = null;
   document.body.classList.add('playing');
   document.body.style.overflow = 'hidden';
   panel.hidden = false;
@@ -322,11 +334,14 @@ function frame() {
     camera.lookAt(camLook);
   }
 
-  // the swap control follows the selection
+  // the picker follows the selection
   if (playing) {
     const sel = playing.selection?.();
-    panelSwap.hidden = !sel;
-    if (sel && swapLabel.textContent !== sel.label) swapLabel.textContent = sel.label;
+    panelSwap.hidden = !sel || !sel.options.length;
+    if (sel) {
+      if (sel.kind !== pickerKind) fillPicker(sel);
+      for (const b of panelSwap.children) b.classList.toggle('on', +b.dataset.index === sel.index);
+    } else pickerKind = null;
   }
 
   // the HUD: the caption and Play only when the camera rests on a floor

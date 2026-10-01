@@ -441,8 +441,9 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
     get dragging() { return !!held; },
     // where the Play button sits: over the rug beside the table, clear of the figure on the sofa
     anchor: [1.2, 0.5, 1.05],
-    enter() {
+    enter({ renderer } = {}) {
       playing = true; enterPending = true; hot = null;
+      thumbRenderer = renderer ?? thumbRenderer;
       // the drag plane is this floor's surface in world space (rooms are stacked in y)
       floorPlane.constant = -g.getWorldPosition(hit).y;
       assembly.time = assembly.total; assembly.update(0);
@@ -503,10 +504,47 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
       held = null;
       snap({ pitch: 1.1, volume: 0.3 });
     },
-    /** The selected piece, for the swap control: its current name and how many alternatives it has. */
-    selection() { return selected ? { label: VARIANTS[selected.kind][selected.variant][0], index: selected.variant, count: VARIANTS[selected.kind].length } : null; },
+    /** The selected piece, for the picker: which kind, which option is current, and the options as pictures. */
+    selection() { return selected ? { kind: selected.kind, index: selected.variant, options: thumbs(selected.kind) } : null; },
     swap(dir) { if (selected && !held) swap(selected, dir); },
+    swapTo(i) { if (selected && !held && i !== selected.variant) swap(selected, i - selected.variant); },
   };
+
+  // ---- option pictures: each alternative rendered once, small, from a three-quarter view
+  const thumbCache = {};
+  let thumbRenderer = null;
+  function thumbs(kind) {
+    if (thumbCache[kind]) return thumbCache[kind];
+    if (!thumbRenderer) return [];
+    const W = 192, H = 144;
+    const rt = new THREE.WebGLRenderTarget(W, H, { colorSpace: THREE.SRGBColorSpace });
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf6efe2);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd9c6a6, 1.4));
+    const sun = new THREE.DirectionalLight(0xfff2df, 2.2); sun.position.set(-2, 4, 3); scene.add(sun);
+    const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 50);
+    const buf = new Uint8Array(W * H * 4);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    const out = VARIANTS[kind].map(([label, make], index) => {
+      const m = make();
+      m.traverse((o) => { if (o.userData.tint) o.material.color.copy(o.userData.tint); });
+      scene.add(m);
+      _box.setFromObject(m);
+      const size = _box.getSize(new THREE.Vector3()), centre = _box.getCenter(new THREE.Vector3());
+      const d = Math.max(size.x, size.y, size.z) * 1.6 + 0.4;
+      cam.position.set(centre.x + d * 0.75, centre.y + d * 0.55, centre.z + d * 0.85); cam.lookAt(centre);
+      thumbRenderer.setRenderTarget(rt); thumbRenderer.render(scene, cam);
+      thumbRenderer.readRenderTargetPixels(rt, 0, 0, W, H, buf);
+      const img = x.createImageData(W, H);
+      for (let row = 0; row < H; row++) img.data.set(buf.subarray(row * W * 4, (row + 1) * W * 4), (H - 1 - row) * W * 4);   // GL rows run bottom-up
+      x.putImageData(img, 0, 0);
+      scene.remove(m); m.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); });
+      return { label, index, src: c.toDataURL('image/png') };
+    });
+    thumbRenderer.setRenderTarget(null);
+    rt.dispose();
+    return (thumbCache[kind] = out);
+  }
 
   return {
     group: g,
