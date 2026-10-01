@@ -169,6 +169,7 @@ function exitPlay() {
   playing.exit();
   playing = null;
   if (lookingThrough) { lookingThrough = false; house.hideAbove(view, false); }
+  if (orbit.open) { orbit.open = 0; house.openSide(view, 0); }
   document.body.classList.remove('playing');
   document.body.style.overflow = '';
   panel.hidden = true;
@@ -183,7 +184,7 @@ function rayAt(e) {
   return raycaster.ray;
 }
 // orbit: in play mode a drag that starts on nothing turns the camera round the room
-const orbit = { yaw: 0, pitch: 0, drag: null };
+const orbit = { yaw: 0, pitch: 0, drag: null, open: 0 };
 canvas.addEventListener('pointerdown', (e) => {
   if (!playing) return;
   canvas.setPointerCapture(e.pointerId);
@@ -292,6 +293,9 @@ function frame() {
       const r = Math.hypot(_p.x, _p.z), a = Math.atan2(_p.x, _p.z) + orbit.yaw;
       const el = Math.atan2(_p.y, r) + orbit.pitch, d = Math.hypot(r, _p.y);
       camTarget.pos.set(camTarget.look.x + Math.sin(a) * Math.cos(el) * d, camTarget.look.y + Math.sin(el) * d, camTarget.look.z + Math.cos(a) * Math.cos(el) * d);
+      // past a few degrees the side wall nearest the camera gets in the way: open it, dollhouse style
+      const side = orbit.yaw > 0.12 ? 1 : orbit.yaw < -0.12 ? -1 : 0;
+      if (side !== orbit.open) { orbit.open = side; house.openSide(view, side); }
     }
     const k = dbg.debugProgress != null ? 1 : 1 - Math.exp(-6 * dt);   // the harness snaps; users get the dolly
     camNow.pos.lerp(camTarget.pos, k); camNow.look.lerp(camTarget.look, k);

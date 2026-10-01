@@ -156,6 +156,7 @@ export class House {
       const side = rb(WALL_T, WALL_H, depth + WALL_T, wallMat, 0.02);
       side.position.set(s * (W / 2 + WALL_T / 2), WALL_H / 2, (BACK_Z - WALL_T + FRONT_Z) / 2);
       side.castShadow = side.receiveShadow = false;
+      side.userData.side = s;
       g.add(side);
     }
 
@@ -181,6 +182,11 @@ export class House {
       g.add(roof);
     }
     return g;
+  }
+
+  /** Hide one side wall of room i (side = -1 left, 1 right, 0 none) so an orbiting camera can look in past it. */
+  openSide(i, side) {
+    this.rooms[i]?.shell?.traverse((o) => { if (o.userData.side) o.visible = o.userData.side !== side; });
   }
 
   /** Hide what sits over room i (the floor above, or the roof) so a camera above the ceiling can look in. */
