@@ -66,8 +66,6 @@ for (let i = 0; i < N; i++) { const s = document.createElement('div'); s.classNa
 const vh = () => scroller.offsetHeight / N;
 const gotoRoom = (i, smooth = true) => scrollTo({ top: i * vh(), behavior: smooth ? 'smooth' : 'auto' });
 initSoundToggle(document.getElementById('sound'));
-const hudIdx = document.getElementById('hud-idx');
-const hudName = document.getElementById('hud-name');
 const playBtn = document.getElementById('play');
 const panel = document.getElementById('panel');
 const panelModes = document.getElementById('panel-modes');
@@ -119,8 +117,6 @@ function setView(i) {
   view = i;
   house.ensure(i);
   const r = rooms[i];
-  hudIdx.textContent = `${String(i + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
-  hudName.textContent = r.hud;
   floorEls.forEach((g, j) => g.classList.toggle('on', j === i));
   // the one line a room gets to say, on the frame and in play mode alike
   caption.hidden = !r.caption;
@@ -264,10 +260,19 @@ function frame() {
     camera.lookAt(camNow.look);
     camLook.copy(camNow.look);
   } else {
-    // between two floors the camera blends their resting views, one storey apart
+    // Between two floors: first the scene recedes (the camera pulls back and the room drifts
+    // up with parallax), then the next floor rises and the camera closes in on it so it
+    // grows to fill the frame. Travel is slow at first and fast in the middle, so a small
+    // scroll is a drift and a full one lands a floor down.
     const i = clamp(Math.floor(f), 0, N - 1), frac = clamp(f - i, 0, 1);
     roomCam(i, camPos, camLook);
-    if (frac > 0 && i < N - 1) { roomCam(i + 1, _p, _l); camPos.lerp(_p, frac); camLook.lerp(_l, frac); }
+    if (frac > 0 && i < N - 1) {
+      roomCam(i + 1, _p, _l);
+      const travel = 0.25 * frac + 0.75 * smoothstep(0.2, 0.85, frac);
+      camPos.lerp(_p, travel); camLook.lerp(_l, travel);
+      const out = Math.sin(frac * Math.PI);               // pull back mid-way, in again on arrival
+      camPos.z += out * 1.8; camPos.y += out * 0.4;
+    }
     camPos.x += pointer.x * 0.2;
     camPos.y -= pointer.y * 0.1;
     camera.position.copy(camPos);
