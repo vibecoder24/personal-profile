@@ -163,7 +163,9 @@ function enterPlay() {
   pickerKind = null;
   document.body.classList.add('playing');
   document.body.style.overflow = 'hidden';
-  panel.hidden = false;
+  // the panel only shows when there is something to put in it: modes to flip, or a picker
+  panel.hidden = !(info.modes.length > 1 || playing.selection);
+  panelModes.hidden = info.modes.length < 2;
   playBtn.hidden = true;
   fillCaption(view, true);
   panelModes.innerHTML = '';

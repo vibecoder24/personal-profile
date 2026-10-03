@@ -30,7 +30,12 @@ export const rooms = [
   },
   { id: 'gallery', label: 'Photography', hud: 'Living room' },
   { id: 'zermit', label: 'Zermit', hud: 'Under renovation' },
-  { id: 'travel', label: 'Travel', hud: 'The traveller’s room' },
+  {
+    id: 'travel', label: 'Travel', hud: 'The traveller’s room',
+    caption: 'I travel a lot. Somewhere along the way I built an app for it. Press Play to pack.',
+    playCaption: 'Drag a souvenir into the suitcase to pack it. Charminar stays on the shelf: that one is home. Scroll on when done.',
+    // link: [TripVault: add the URL once it is live]
+  },
   { id: 'about', label: 'About', hud: 'Reading corner' },
   { id: 'contact', label: 'Contact', hud: 'Say hello' },
 ];

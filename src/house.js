@@ -44,7 +44,7 @@ const registry = {
   gallery: () => import('./greybox.js'),
   foyr: () => import('./foyr.js'),
   zermit: () => import('./greybox.js'),
-  travel: () => import('./greybox.js'),
+  travel: () => import('./travel.js'),
   about: () => import('./greybox.js'),
   contact: () => import('./greybox.js'),
 };
