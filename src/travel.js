@@ -243,10 +243,12 @@ export function build({ index = 4, accent = 0x3aa7c9 } = {}) {
   pack.add(contactPool(0.22, 0.18, 0.3));
   const rugMat = clay(0xffffff, 0.95); rugMat.map = runnerTexture();
   const rug = rb(1.3, 0.025, 0.7, rugMat, 0.01); rug.position.set(BED.x - 0.2, 0.0125, BED.z + BED.d / 2 + 0.5); rug.castShadow = false; g.add(rug);
-  const hx = BED.x - BED.w / 2 - 0.02;    // the hat hangs on the left headboard post
-  const hat = cyl(0.11, 0.11, 0.06, clay(0xe8c9a0, 0.9), 24); hat.position.set(hx, 1.08, -1.14); g.add(hat);
-  const brim = cyl(0.17, 0.17, 0.012, clay(0xe8c9a0, 0.9), 28); brim.position.set(hx, 1.05, -1.14); g.add(brim);
-  const band = cyl(0.112, 0.112, 0.02, clay(INK, 0.8), 24); band.position.set(hx, 1.06, -1.14); g.add(band);
+  // the sun hat sits on the floor by the backpack, ready to go
+  const hat = new THREE.Group(); hat.position.set(-2.1, 0, 1.55); hat.rotation.y = 0.4; g.add(hat);
+  const crown = cyl(0.11, 0.12, 0.08, clay(0xe8c9a0, 0.9), 24); crown.position.y = 0.05; hat.add(crown);
+  const brim = cyl(0.19, 0.19, 0.012, clay(0xe8c9a0, 0.9), 28); brim.position.y = 0.012; hat.add(brim);
+  const band = cyl(0.115, 0.115, 0.025, clay(INK, 0.8), 24); band.position.y = 0.03; hat.add(band);
+  hat.add(contactPool(0.22, 0.22, 0.25));
   const post = rb(0.06, 1.1, 0.06, woodDark, 0.01); post.position.set(BED.x + BED.w / 2 + 0.02, 0.55, -1.19); g.add(post);
   const post2 = rb(0.06, 1.1, 0.06, woodDark, 0.01); post2.position.set(BED.x - BED.w / 2 - 0.02, 0.55, -1.19); g.add(post2);
 
