@@ -8,6 +8,7 @@ import { C, clay, capsule, sphere, rb } from './room.js';
 import { lerp, clamp } from './util.js';
 
 const D = Math.PI / 180;
+const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const HIPS_SIT = 0.53;      // hips on the chair seat
 export const HIPS_STAND = 0.615;   // hips with the soles on the floor
 
@@ -100,6 +101,23 @@ export class Person {
       hand.position.y = -0.25;
       el.add(hand);
       this.arms.push({ sh, el, side });
+      if (side > 0) {
+        // a mug in the right hand, for lounging; shown only when the lounge pose is on
+        const mug = new THREE.Group();
+        mug.position.set(0.0, -0.25, 0.07);
+        el.add(mug);
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.095, 24), clay(0xfafafa, 0.6)); cup.castShadow = true; mug.add(cup);
+        const coffee = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 20), clay(0x5a3b22, 0.9)); coffee.position.y = 0.046; mug.add(coffee);
+        const handle = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.008, 8, 18, Math.PI), clay(0xfafafa, 0.6)); handle.position.set(-0.04, 0, 0); handle.rotation.set(0, 0, Math.PI / 2); mug.add(handle);
+        this.steam = [];
+        for (let i = 0; i < 3; i++) {
+          const puff = sphere(0.014, new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 1 }), 8);
+          puff.castShadow = puff.receiveShadow = false;
+          mug.add(puff); this.steam.push(puff);
+        }
+        this.mug = mug;
+        mug.visible = false;
+      }
     }
 
     // legs: thigh, shin, shoe. Local -z is behind the figure, so a negative
@@ -149,10 +167,18 @@ export class Person {
   pose({ stand = 0, walk = 0, stride = 0, rest = 0, type = 1, lounge = 0, phase = 0, lookX = 0, lookY = 0, breathe = 0 } = {}) {
     const s = stand;
     const arm = Math.max(stand, rest);      // rest: hands leave the keyboard while still seated
-    // lounge: seated on a sofa, upper arms hanging, forearms folded so the hands rest on the thighs
+    // lounge: sunk into a sofa. Leaning back, left arm along the armrest, right hand holding a
+    // mug at the chest, and every so often a sip: the mug rises to the mouth and the head dips.
+    const cycle = phase % 9;
+    const sip = lounge * (cycle < 1.0 ? smooth(cycle) : cycle < 2.2 ? 1 : cycle < 3.2 ? 1 - smooth(cycle - 2.2) : 0);
     const bob = -Math.cos(stride * 2) * 0.018 * walk;
     this.hips.position.y = lerp(HIPS_SIT, HIPS_STAND + bob, s);
-    this.torso.rotation.x = lerp(8 * D, 3 * D + walk * 4 * D, s) + Math.sin(breathe * 1.4) * 0.5 * D;
+    this.torso.rotation.x = lerp(lerp(8, -11, lounge) * D, 3 * D + walk * 4 * D, s) + Math.sin(breathe * 1.4) * 0.5 * D;
+    if (this.mug) {
+      this.mug.visible = lounge > 0.5;
+      // steam drifts up from the mug and fades, three puffs on their own phases
+      this.steam.forEach((p, i) => { const u = ((breathe * 0.45 + i / 3) % 1); p.position.set(Math.sin((u + i) * 6) * 0.012, 0.06 + u * 0.1, 0); p.scale.setScalar(0.6 + u * 1.2); p.material.opacity = 0.35 * (1 - u) * (1 - sip); });
+    }
 
     // seated: two-link reach from the shoulder (0.26) and forearm (0.25) to the
     // keyboard ~0.40 forward and ~0.15 below the shoulder: shoulder 38°, elbow 64°
@@ -161,20 +187,28 @@ export class Person {
     for (const { sh, el, side } of this.arms) {
       const tap = side < 0 ? tapL : tapR;
       const swing = Math.sin(stride) * 22 * D * walk * -side;   // opposite to the leg on the same side
-      sh.rotation.x = lerp(lerp(-38 * D - tap * 3 * D, 4 * D, lounge), swing, arm);
-      sh.rotation.z = lerp(lerp(-side * 13 * D, -side * 10 * D, lounge), -side * 7 * D, arm);
-      el.rotation.x = lerp(lerp(-64 * D + tap * 8 * D, -96 * D, lounge), -14 * D - walk * 12 * D, arm);
+      // lounging: the right arm holds the mug up at the chest (higher while sipping); the left
+      // arm lies out along the armrest, forearm flat
+      // (a positive z rotation swings a hanging arm toward +x, so "outward" for the left arm is negative)
+      const lx = side > 0 ? -50 - sip * 28 : -4, lz = side > 0 ? -12 : -42, le = side > 0 ? -92 - sip * 22 : -84;
+      sh.rotation.x = lerp(lerp(-38 * D - tap * 3 * D, lx * D, lounge), swing, arm);
+      sh.rotation.z = lerp(lerp(-side * 13 * D, lz * D, lounge), -side * 7 * D, arm);
+      el.rotation.x = lerp(lerp(-64 * D + tap * 8 * D, le * D, lounge), -14 * D - walk * 12 * D, arm);
+      // the mug stays upright whatever the arm does, and tips toward the mouth for the sip
+      if (side > 0 && this.mug) this.mug.rotation.x = -(sh.rotation.x + el.rotation.x + this.torso.rotation.x) + sip * 40 * D;
     }
     for (const { hip, knee, side } of this.legs) {
       const ph = stride + (side < 0 ? 0 : Math.PI);
       const swing = -Math.sin(ph) * 28 * D * walk;                    // forward at ph = π/2
       const bend = Math.max(0, Math.cos(ph)) * 55 * D * walk;         // lifts the foot mid-swing
       // on a sofa (lounge) the thighs slope down and the shins hang straight, so the feet reach the floor
-      hip.rotation.x = lerp(lerp(-88, -66, lounge) * D, swing, s);
-      knee.rotation.x = lerp(lerp(90, 66, lounge) * D, bend, s);
+      // lounging: thighs slope down, shins hang loose, knees a little apart
+      hip.rotation.x = lerp(lerp(-88, -62, lounge) * D, swing, s);
+      hip.rotation.z = lerp(0, side * -10 * D, lounge * (1 - s));
+      knee.rotation.x = lerp(lerp(90, 60, lounge) * D, bend, s);
     }
     this.head.rotation.y = lookX * 30 * D;
-    this.head.rotation.x = -lookY * 12 * D;
+    this.head.rotation.x = -lookY * 12 * D + lerp(0, 9 * D, lounge) + sip * 10 * D;   // a lounging head tilts back a touch, dips for the sip
     this.neck.rotation.y = lookX * 6 * D;
   }
 }
