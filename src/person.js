@@ -9,7 +9,7 @@ import { lerp, clamp } from './util.js';
 
 const D = Math.PI / 180;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), Z_AXIS = new THREE.Vector3(0, 0, 1);
 export const HIPS_SIT = 0.53;      // hips on the chair seat
 export const HIPS_STAND = 0.615;   // hips with the soles on the floor
 
@@ -195,7 +195,9 @@ export class Person {
       // arm lies out along the armrest, forearm flat
       // (a positive z rotation swings a hanging arm toward +x, so "outward" for the left arm is negative).
       // For the sip the right arm comes up and in so the hand meets the mouth.
-      const lx = side > 0 ? -52 - sip * 34 : -4, lz = side > 0 ? -14 - sip * 28 : -42, le = side > 0 ? -92 - sip * 30 : -84;
+      // The sip itself is solved below, once the head is placed.
+      const lx = side > 0 ? -52 : -4, lz = side > 0 ? -14 : -42, le = side > 0 ? -92 : -84;
+      if (side > 0) { sh.rotation.order = lounge > 0.5 ? 'ZXY' : 'XYZ'; sh.rotation.y = 0; }
       sh.rotation.x = lerp(lerp(-38 * D - tap * 3 * D, lx * D, lounge), swing, arm);
       sh.rotation.z = lerp(lerp(-side * 13 * D, lz * D, lounge), -side * 7 * D, arm);
       el.rotation.x = lerp(lerp(-64 * D + tap * 8 * D, le * D, lounge), -14 * D - walk * 12 * D, arm);
@@ -220,16 +222,34 @@ export class Person {
     this.head.rotation.y = lookX * 30 * D;
     this.head.rotation.x = -lookY * 12 * D + lerp(0, 9 * D, lounge) + sip * 14 * D;   // a lounging head tilts back a touch, dips for the sip
 
-    // the mug sits on the right hand, upright; for the sip it rises to the lips and tips toward the face
+    this.neck.rotation.y = lookX * 6 * D;
+
+    // The sip: the right arm is solved so the hand itself arrives just below and in front of
+    // the mouth (two-link IK: shoulder swing, elbow bend, and the shoulder's twist about the
+    // upper arm to bring the forearm inward), blended in by `sip`. The mug rides in the hand
+    // the whole way and tips toward the face as it gets there.
     if (this.mug && this.mug.visible) {
+      const { sh, el } = this.arms[1];
+      this.group.updateMatrixWorld(true);
+      _b.set(0, -0.1, 0.26); this.head.localToWorld(_b); this.torso.worldToLocal(_b);   // the mouth, in the torso frame
+      _b.x += 0.02; _b.y -= 0.05; _b.z += 0.07;                                            // where the hand goes
+      _b.sub(sh.position);
+      const L1 = 0.26, L2 = 0.25;
+      const d = clamp(_b.length(), 0.12, L1 + L2 - 0.01);
+      const beta = Math.acos(clamp((d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1));   // elbow bend, 0 = straight
+      const vy = -(L1 + L2 * Math.cos(beta)), vz = L2 * Math.sin(beta);                   // hand offset with the arm in its own plane
+      const tz = -14 * D;                                                                 // the arm's sideways swing stays as at rest
+      _a.copy(_b).applyAxisAngle(Z_AXIS, -tz);
+      const ty = Math.asin(clamp(_a.x / Math.max(vz, 1e-3), -1, 1));                      // twist that brings the forearm inward
+      const tx = Math.atan2(_a.z, _a.y) - Math.atan2(vz * Math.cos(ty), vy);              // forward swing
+      sh.rotation.x = lerp(sh.rotation.x, tx, sip);
+      sh.rotation.y = lerp(0, ty, sip);
+      sh.rotation.z = lerp(sh.rotation.z, tz, sip);
+      el.rotation.x = lerp(el.rotation.x, -beta, sip);
       this.group.updateMatrixWorld(true);
       this.hand.getWorldPosition(_a); this.group.worldToLocal(_a);
-      _b.set(0, -0.1, 0.25); this.head.localToWorld(_b); this.group.worldToLocal(_b);   // the mouth
-      _a.y += 0.035; _a.z += 0.03;
-      _b.y -= 0.075; _b.z += 0.045;
-      this.mug.position.lerpVectors(_a, _b, sip);
-      this.mug.rotation.set(-sip * 38 * D, 0, 0);
+      this.mug.position.set(_a.x, _a.y + 0.03, _a.z + 0.03);
+      this.mug.rotation.set(-sip * 42 * D, 0, 0);
     }
-    this.neck.rotation.y = lookX * 6 * D;
   }
 }
