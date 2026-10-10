@@ -1,6 +1,7 @@
 // Headless screenshot harness for review frames. Serve first with `npm run preview`.
-//   node tools/shot.mjs out.png [progress] [px,py,pz,lx,ly,lz] [w,h] [url] [js]
-// progress: float room index pinned via window.__portfolio.debugProgress ("-" to skip)
+//   node tools/shot.mjs out.png [beat] [px,py,pz,lx,ly,lz] [w,h] [url] [js] [waitMs]
+// beat:     float scroll beat pinned via window.__portfolio.debugProgress ("-" to skip):
+//           0 landing, 1 second line, 2 the house, 3.. the rooms in order, then the house again
 // cam:      pins the camera via window.__portfolio.debugCam ("-" to skip)
 // js:       runs before the capture with p = window.__portfolio
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
@@ -15,7 +16,8 @@ const page = await browser.newPage({ viewport: { width: w, height: h } });
 page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
 page.on('console', (m) => { if (m.type() === 'error') console.error('CONSOLE', m.text()); });
 await page.goto(url && url !== '-' ? url : 'http://localhost:4173/', { waitUntil: 'load' });
-await page.waitForTimeout(9000);
+await page.waitForFunction(() => window.__portfolio?.house?.ready, null, { timeout: 120000 });   // every room builds up front
+await page.waitForTimeout(3000);
 await page.evaluate(({ progress, cam }) => {
   const p = window.__portfolio;
   if (progress !== undefined && progress !== '' && progress !== '-') p.debugProgress = Number(progress);

@@ -587,29 +587,39 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
  *  clouds, a sun and a sky backdrop. All of it sits behind the back wall and inside the house's
  *  width, so it only ever shows through the opening. */
 function garden() {
+  // A diorama box behind the window: sky at the back, ground, two low hills, small trees, a
+  // sun, a cloud. It is boxed in on all sides in the wall colour so, with the house seen from
+  // outside, nothing shows except through the window.
   const g = new THREE.Group();
+  const BX = -1.2, BW = 2.6, BH = 2.3, BD = 1.6, BY = 0.6;      // the box: centred on the window
   const skyC = document.createElement('canvas'); skyC.width = 8; skyC.height = 256;
   const sx = skyC.getContext('2d');
   const grad = sx.createLinearGradient(0, 0, 0, 256); grad.addColorStop(0, '#8fc3ea'); grad.addColorStop(0.65, '#d6ecfb'); grad.addColorStop(1, '#f3efe3');
   sx.fillStyle = grad; sx.fillRect(0, 0, 8, 256);
   const skyTex = new THREE.CanvasTexture(skyC); skyTex.colorSpace = THREE.SRGBColorSpace;
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(5.9, 3.3), new THREE.MeshBasicMaterial({ map: skyTex }));
-  sky.position.set(0, 1.65, -4.6); g.add(sky);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(5.9, 3.3), new THREE.MeshStandardMaterial({ color: 0x9ccf7e, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0.02, -2.95); ground.receiveShadow = true; g.add(ground);
-  // a quiet distance: low hills far back so most of the window is sky, a few small trees on them
-  const hill = (x, y, z, sx2, sy, sz, col) => { const h = sphere(1, clay(col, 1), 28); h.scale.set(sx2, sy, sz); h.position.set(x, y, z); h.castShadow = false; g.add(h); };
-  hill(-1.0, -0.5, -4.3, 3.2, 1.1, 0.9, 0xb9dc9c);     // near, pale
-  hill(1.8, -0.4, -4.5, 2.6, 1.0, 0.8, 0x9ccb82);      // far
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: skyTex }));
+  sky.position.set(BX, BY + BH / 2, -1.41 - BD + 0.01); g.add(sky);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(BW, BD), new THREE.MeshStandardMaterial({ color: 0x9ccf7e, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(BX, BY + 0.01, -1.41 - BD / 2); g.add(ground);
+  const hill = (x, y, z, sx2, sy, sz, col) => { const h = sphere(1, clay(col, 1), 24); h.scale.set(sx2, sy, sz); h.position.set(BX + x, BY + y, z); h.castShadow = false; g.add(h); };
+  hill(-0.5, -0.25, -2.75, 1.3, 0.55, 0.35, 0xb9dc9c);
+  hill(0.7, -0.2, -2.85, 1.0, 0.5, 0.3, 0x9ccb82);
   const tree = (x, z, s) => {
-    const trunk = cyl(0.02 * s, 0.028 * s, 0.3 * s, clay(0x8b5e3c, 0.9), 8); trunk.position.set(x, 0.55 + 0.15 * s, z); trunk.castShadow = false; g.add(trunk);
-    const crown = sphere(0.16 * s, clay(0x6faf5a, 1), 14); crown.position.set(x, 0.55 + 0.38 * s, z); crown.scale.set(1, 1.25, 1); crown.castShadow = false; g.add(crown);
+    const trunk = cyl(0.02 * s, 0.028 * s, 0.3 * s, clay(0x8b5e3c, 0.9), 8); trunk.position.set(BX + x, BY + 0.28 + 0.15 * s, z); trunk.castShadow = false; g.add(trunk);
+    const crown = sphere(0.16 * s, clay(0x6faf5a, 1), 14); crown.position.set(BX + x, BY + 0.28 + 0.38 * s, z); crown.scale.set(1, 1.25, 1); crown.castShadow = false; g.add(crown);
   };
-  tree(-2.3, -4.0, 1.0); tree(-1.7, -4.05, 0.8); tree(0.2, -4.1, 0.9); tree(1.2, -4.15, 0.7);
-  const sun = sphere(0.22, new THREE.MeshBasicMaterial({ color: 0xfbe9a8 }), 20); sun.position.set(0.1, 2.75, -4.5); g.add(sun);
+  tree(-0.9, -2.6, 0.7); tree(-0.5, -2.65, 0.55); tree(0.5, -2.7, 0.6); tree(0.95, -2.6, 0.45);
+  const sun = sphere(0.16, new THREE.MeshBasicMaterial({ color: 0xfbe9a8 }), 20); sun.position.set(BX + 0.55, BY + 1.75, -2.9); g.add(sun);
   const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const cloud = (x, y, z, s) => { for (const [dx, dy, r] of [[0, 0, 0.22], [-0.24, 0.05, 0.15], [0.25, 0.03, 0.17]]) { const c = sphere(r * s, cloudMat, 12); c.position.set(x + dx * s, y + dy * s, z); g.add(c); } };
-  cloud(-1.9, 2.5, -4.4, 0.8);
+  for (const [dx, dy, r] of [[0, 0, 0.16], [-0.18, 0.04, 0.11], [0.19, 0.02, 0.12]]) { const c = sphere(r, cloudMat, 12); c.position.set(BX - 0.7 + dx, BY + 1.6 + dy, -2.85); g.add(c); }
+  // the box: floor, lid, two sides, in the room's wall colour, so the diorama is sealed from outside
+  const shell = clay(0xd6e2dc, 0.95);
+  const panel = (w, h, d, x, y, z) => { const m = rb(w, h, d, shell, 0.01); m.position.set(x, y, z); m.castShadow = m.receiveShadow = false; g.add(m); };
+  panel(BW + 0.2, 0.08, BD + 0.1, BX, BY - 0.04, -1.41 - BD / 2);
+  panel(BW + 0.2, 0.08, BD + 0.1, BX, BY + BH + 0.04, -1.41 - BD / 2);
+  panel(0.08, BH + 0.16, BD + 0.1, BX - BW / 2 - 0.04, BY + BH / 2, -1.41 - BD / 2);
+  panel(0.08, BH + 0.16, BD + 0.1, BX + BW / 2 + 0.04, BY + BH / 2, -1.41 - BD / 2);
+  panel(BW + 0.2, BH + 0.16, 0.08, BX, BY + BH / 2, -1.41 - BD - 0.04);
   return g;
 }
 

@@ -4,42 +4,98 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Prakhar Goyal — Product · 3D · AI</title>
-    <meta name="description" content="Portfolio of Prakhar Goyal. A decade of browser 3D, now AI products that ship." />
-    <meta name="theme-color" content="#f6efe2" />
+    <meta name="description" content="Portfolio of Prakhar Goyal. A house of rooms, each one something he has made." />
+    <meta name="theme-color" content="#e9d4d0" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f29a4a'/%3E%3Ctext x='32' y='44' font-family='Arial, sans-serif' font-weight='700' font-size='34' text-anchor='middle' fill='%231c2340'%3EP%3C/text%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
     <canvas id="gl"></canvas>
-    <div id="loader"><i></i></div>
+    <div id="loader"><span id="loader-pct">0%</span></div>
 
     <header id="top">
-      <div class="brand"><span class="mark">P</span></div>
-      <button id="sound" class="sound" type="button" aria-pressed="false">
-        <span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></span>
-        <span class="lbl">Click to enable<br>sounds.</span>
-      </button>
+      <a class="brand" href="#" data-goto="0"><span class="mark">P</span></a>
+      <nav class="menu">
+        <a href="#" data-goto="0">Home</a>
+        <a href="#" data-goto="2">The house</a>
+        <a href="#shipped">Work</a>
+        <a href="#story">Story</a>
+        <a href="#contact">Contact</a>
+        <a class="cta" href="mailto:prakhar@buildtenx.ai">Say hello</a>
+      </nav>
     </header>
 
-    <!-- the mini-map: the house in elevation, click a floor to go there -->
-    <svg id="map" aria-label="Rooms" role="navigation"></svg>
+    <!-- the landing copy: the first screen, then the second line as the house rises -->
+    <div id="hero" class="hero">
+      <h1 id="hero-title"></h1>
+      <p id="hero-line"></p>
+      <button id="hero-cta" type="button" data-goto="2"></button>
+    </div>
+    <div id="hero2" class="hero hero-2"><p id="hero-line2"></p></div>
 
-    <!-- Play, where a room can be played -->
-    <button id="play" class="playbtn" type="button" hidden><span class="tri"></span>Play</button>
-    <div id="panel" hidden>
+    <!-- the hint and the hotspots in the wide view -->
+    <div id="hint"><span class="dot"></span>Scroll or click a room to explore</div>
+    <div id="hotspots"></div>
+
+    <!-- the glass card beside the room on screen -->
+    <aside id="card" hidden>
+      <h2 id="card-title"></h2>
+      <p id="card-body"></p>
+      <ul id="card-bullets"></ul>
+      <div class="card-actions">
+        <button id="card-enter" type="button">Step inside <span class="arrow">→</span></button>
+        <a id="card-link" href="#" target="_blank" rel="noopener"></a>
+      </div>
+    </aside>
+    <div id="pager">
+      <button id="pager-house" type="button" aria-label="The whole house" title="The whole house">⌂</button>
+      <button id="pager-prev" type="button" aria-label="Previous room">←</button>
+      <button id="pager-next" type="button" aria-label="Next room">→</button>
+    </div>
+
+    <!-- play mode: the tools (view modes, the picker) and the how-to line -->
+    <div id="tools" hidden>
       <div class="row">
         <div id="panel-modes" class="modes"></div>
-        <!-- the picker: pictures of the selected piece's options, filled by main.js -->
         <div id="panel-swap" class="swap" hidden></div>
       </div>
     </div>
-    <!-- the one line a room gets to say -->
     <p id="caption" hidden></p>
+    <button id="leave" type="button" hidden>Back to the house</button>
 
+    <!-- the 3D scroll: one screen per beat -->
     <div id="scroller" aria-hidden="true"></div>
+
+    <!-- the flat sections after the house -->
+    <main id="after">
+      <section id="shipped" class="flat">
+        <h2 id="shipped-title"></h2>
+        <p id="shipped-line" class="lead"></p>
+        <div id="shipped-grid" class="grid"></div>
+      </section>
+      <section id="toolkit" class="flat slim">
+        <h2 id="toolkit-title"></h2>
+        <div id="toolkit-rows"></div>
+      </section>
+      <section id="story" class="flat">
+        <h2 id="story-title"></h2>
+        <ol id="story-steps"></ol>
+      </section>
+      <section id="contact" class="flat">
+        <h2 id="contact-title"></h2>
+        <div id="contact-cards" class="cards"></div>
+      </section>
+      <footer id="foot">
+        <div class="cols">
+          <div><h4>Rooms</h4><ul id="foot-rooms"></ul></div>
+          <div><h4>Elsewhere</h4><ul id="foot-links"></ul></div>
+        </div>
+        <p class="small">© <span id="year"></span> Prakhar Goyal. Built with Three.js, no 3D files, all primitives.</p>
+      </footer>
+    </main>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

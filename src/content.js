@@ -1,7 +1,5 @@
 // ---------------------------------------------------------------------------
 // All copy lives here. Anything in [square brackets] is unverified; replace it.
-// The frames carry no text; the only words are the HUD room names, the nav
-// labels and, in play mode, one caption per playable room.
 // ---------------------------------------------------------------------------
 
 export const profile = {
@@ -17,25 +15,110 @@ export const profile = {
   ],
 };
 
-// The rooms of the house, in frame order (see CONCEPT.md).
-// `label` is the nav tooltip, `hud` the name in the corner chip.
+// The landing: the first line, then the second as the house rises.
+export const hero = {
+  title: 'Hi, I’m Prakhar.',
+  line1: 'I build spaces. Tools for designing rooms, filing permits, planning trips.',
+  line2: 'This is my house. Every room is something I’ve made. Let me show you around.',
+  cta: 'Look around',
+};
+
+// The rooms of the house, in scroll order. `panel` is the glass card beside the room:
+// a title, two lines, three bullets, and what the button does.
 export const rooms = [
-  { id: 'desk', label: 'Start', hud: 'The study' },
   {
-    id: 'foyr', label: 'Foyr Neo', hud: 'Design studio',
-    // the one line on the frame (and in play mode)
-    caption: 'Co-founded Foyr, a design tool for interiors, and ran product there for eight years. Press Play to rearrange the room.',
+    id: 'desk', label: 'The study',
+    panel: {
+      title: 'The study',
+      body: 'Where everything starts. Product lead by day, browser-3D tinkerer by night.',
+      bullets: ['Head of Products at Foyr for eight years', 'Builds in Three.js, ships with AI', 'Based in Hyderabad'],
+    },
+  },
+  {
+    id: 'foyr', label: 'Design studio',
+    panel: {
+      title: 'Design studio',
+      body: 'Co-founded Foyr, a browser tool that takes a floor plan to a rendered room in minutes. Ran product there for eight years.',
+      bullets: ['Co-founder, Head of Products', 'Floor plan to render, in a browser', 'Step inside to rearrange the room'],
+      link: { label: 'foyr.com', href: 'https://foyr.com' },
+    },
     playCaption: 'Drag a piece to move it. Click one to turn it by the knob or pick another from the pictures. Drag the floor to look around. Scroll on when done.',
-    link: { label: 'foyr.com', href: 'https://foyr.com' },
   },
-  { id: 'gallery', label: 'Photography', hud: 'Living room' },
-  { id: 'zermit', label: 'Zermit', hud: 'Under renovation' },
   {
-    id: 'travel', label: 'Travel', hud: 'The traveller’s room',
-    caption: 'I travel a lot. Somewhere along the way I built an app for it. Press Play to pack.',
-    playCaption: 'Drag a souvenir into the suitcase to pack it. Charminar stays on the shelf: that one is home. Scroll on when done.',
-    // link: [TripVault: add the URL once it is live]
+    id: 'zermit', label: 'Under renovation',
+    panel: {
+      title: 'Under renovation',
+      body: 'Rooms don’t build themselves. Every renovation starts with a permit, and Zermit is the agent that reads the rules and files it.',
+      bullets: ['Co-founder, RealtyAI', 'Permits for homes in the US', '[Room under construction]'],
+    },
   },
-  { id: 'about', label: 'About', hud: 'Reading corner' },
-  { id: 'contact', label: 'Contact', hud: 'Say hello' },
+  {
+    id: 'travel', label: 'The traveller’s room',
+    panel: {
+      title: 'The traveller’s room',
+      body: 'I travel a lot. Somewhere along the way I built an app for it.',
+      bullets: ['Twenty-six places pinned, Hyderabad as home', 'TripVault, a trip planner', 'Step inside to pack the suitcase'],
+    },
+    playCaption: 'Drag a souvenir into the suitcase to pack it. Charminar stays on the shelf: that one is home. Scroll on when done.',
+  },
+  {
+    id: 'gallery', label: 'Living room',
+    panel: {
+      title: 'Living room',
+      body: 'Wildlife photography when I’m not shipping. The prints on the wall are mine.',
+      bullets: ['[Places and species to come]', '[Instagram link]', '[Room under construction]'],
+    },
+  },
+  {
+    id: 'about', label: 'Reading corner',
+    panel: {
+      title: 'Reading corner',
+      body: 'Engineer first, then an MBA, then a decade of product. The toolkit on the table is the short version.',
+      bullets: ['Cypress Semiconductor, then ISB', 'Eight years building Foyr', 'Now RealtyAI and Build10x'],
+      link: { label: 'LinkedIn', href: 'https://www.linkedin.com/in/goyal-prakhar/' },
+    },
+  },
 ];
+
+// The flat sections after the house. First the work the rooms do not cover.
+export const shipped = {
+  title: 'Things I’ve shipped',
+  line: 'The rooms tell the story. This is the list.',
+  items: [
+    { title: 'Foyr Neo', sub: 'Floor plan to 4K render, in a browser', year: '2015–2024', body: 'Co-founded Foyr and led product for Neo, a no-learning-curve 3D editor for interior designers: 2D plans, 3D modelling, a curated catalogue and a photoreal render in five minutes or less.', href: 'https://foyr.com', link: 'foyr.com' },
+    { title: 'Zermit', sub: 'An agent that files residential building permits', year: '2025–2026', body: 'Takes a homeowner from “I need a permit” to a filed application. A universal eligibility card, an over-the-counter engine and a 96-scenario regression harness over hand-curated California jurisdictions.' },
+    { title: 'TripVault', sub: 'One place for a group trip', year: '2026', body: 'Started as a single HTML itinerary that got edited into chaos. Rebuilt as an assistant that keeps everyone in the group looking at the same plan. Featured in Vibecode 30.' },
+    { title: 'Eonverse AI', sub: 'Script intelligence for film production', year: '2026', body: 'Scoped and led a 13-module AI programme: scene breakdown, character extraction, pacing analysis, artist and location matching, and storyboards with pose control.' },
+    { title: 'LLM Agent Eval', sub: 'Tracing, prompts and test cases for agents', year: '2026', body: 'Open source, Langfuse-inspired, for the unglamorous part of shipping agents: seeing what they actually did, versioning prompts, running the same cases every time.' },
+    { title: 'Build10x', sub: 'Where the next things get made', year: 'Now', body: 'A small studio that builds AI products with and for other teams. The rooms above, the permit agent and the trip planner all came out of it.', href: 'https://buildtenx.ai', link: 'buildtenx.ai' },
+  ],
+};
+
+export const toolkit = {
+  title: 'The toolkit',
+  groups: [
+    { name: '3D', items: ['Three.js', 'WebGL', 'Real-time rendering', 'Photoreal pipelines', 'Scene graphs', 'glTF', 'Spatial UX'] },
+    { name: 'Product', items: ['Discovery', 'Spec writing', 'Roadmaps', 'Pricing', 'Metrics', 'Design systems'] },
+    { name: 'AI', items: ['LLM agents', 'Evals', 'RAG', 'Prompt design', 'Vision models', 'Multi-agent'] },
+    { name: 'Engineering', items: ['TypeScript', 'React / Next', 'Python', 'Node', 'Playwright', 'Vercel'] },
+  ],
+};
+
+export const story = {
+  title: 'How I got here',
+  steps: [
+    { n: '01', title: 'Cypress Semiconductor', body: '[Engineer. Where the habit of reading the spec before the demo comes from.]' },
+    { n: '02', title: 'ISB', body: '[An MBA, and the switch from building things to deciding what gets built.]' },
+    { n: '03', title: 'Foyr', body: 'Co-founded a design tool for interiors and ran product for eight years, from the first floor plan to rendered rooms in the browser.' },
+    { n: '04', title: 'RealtyAI and Build10x', body: 'Zermit, an agent that files building permits; TripVault, a trip planner; and Build10x, where the next things get made.' },
+  ],
+};
+
+export const contact = {
+  title: 'Say hello',
+  cards: [
+    { label: 'Email', sub: profile.email, href: `mailto:${profile.email}` },
+    { label: 'LinkedIn', sub: 'goyal-prakhar', href: 'https://www.linkedin.com/in/goyal-prakhar/' },
+    { label: 'GitHub', sub: 'vibecoder24', href: 'https://github.com/vibecoder24' },
+  ],
+};
