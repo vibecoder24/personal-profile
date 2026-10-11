@@ -83,6 +83,34 @@ document.getElementById('hero-line').textContent = hero.line1;
 document.getElementById('story-beat-1').textContent = hero.story.lines[0];
 document.getElementById('story-beat-2').textContent = hero.story.lines[1];
 document.getElementById('hero-cta').textContent = hero.cta;
+
+// The copy streams in a word at a time, like a chat answer, with a caret that blinks until the
+// last word lands. Each word becomes a span; streaming sets a staggered delay and a class.
+const TOK_MS = 60;
+function tokenize(el) {
+  const words = el.textContent.split(/(\s+)/); el.textContent = '';
+  for (const w of words) {
+    if (!w.trim()) { el.appendChild(document.createTextNode(w)); continue; }
+    const t = document.createElement('span'); t.className = 'tok'; t.textContent = w; el.appendChild(t);
+  }
+  const caret = document.createElement('span'); caret.className = 'caret'; el.appendChild(caret);
+}
+function stream(container, on) {
+  if (container._on === on) return; container._on = on;
+  for (const t of container._timers ?? []) clearTimeout(t); container._timers = [];
+  const toks = container.querySelectorAll('.tok'); const carets = container.querySelectorAll('.caret');
+  toks.forEach((t, i) => { t.style.transitionDelay = on ? `${120 + i * TOK_MS}ms` : '0ms'; t.classList.toggle('on', on); });
+  // one caret per block, shown only while that block is being typed
+  carets.forEach((c) => c.classList.remove('on'));
+  if (!on) return;
+  let i = 0;
+  carets.forEach((c) => {
+    const n = c.parentElement.querySelectorAll('.tok').length, start = 120 + i * TOK_MS, end = start + n * TOK_MS + 200; i += n;
+    container._timers.push(setTimeout(() => c.classList.add('on'), start), setTimeout(() => c.classList.remove('on'), end));
+  });
+}
+for (const id of ['hero-title', 'hero-line', 'story-beat-1', 'story-beat-2']) tokenize(document.getElementById(id));
+document.getElementById('hero-cta').classList.add('tok');
 document.getElementById('story-title').textContent = story.title;
 document.getElementById('story-steps').innerHTML = story.steps.map((s) => `<li><span class="n">${s.years}</span><div><h3>${s.role}</h3><p class="org">${s.org}</p></div><p class="body">${s.body}</p></li>`).join('');
 document.getElementById('contact-title').textContent = contact.title;
@@ -416,6 +444,7 @@ function frame() {
 
   // the HTML layer follows the beat
   heroEl.style.opacity = (1 - smoothstep(0.1, 0.7, s)).toFixed(3);
+  if (booted) { stream(heroEl, s < 0.55); stream(storyBeatEl, s > 0.6 && s < 1.5); }
   storyBeatEl.style.opacity = (smoothstep(0.55, 0.95, s) * (1 - smoothstep(1.15, 1.6, s))).toFixed(3);
   hero2El.style.pointerEvents = s > 0.6 && s < 1.5 ? 'auto' : 'none';
   // past the scroller the flat sections take over: everything fixed goes away

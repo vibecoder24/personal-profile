@@ -36,6 +36,12 @@ button { font-family: inherit; }
 
 /* the landing copy */
 .hero { position: fixed; left: 0; right: 0; top: 18vh; z-index: 5; text-align: center; padding: 0 var(--gutter); pointer-events: none; transition: opacity 0.25s; }
+/* streamed copy: each word fades up on its own delay; the caret blinks after the block being typed */
+.tok { display: inline-block; opacity: 0; transform: translateY(0.25em); transition: opacity 0.22s ease-out, transform 0.3s ease-out; }
+.tok.on { opacity: 1; transform: none; }
+.caret { display: none; width: 0.08em; height: 0.9em; margin-left: 0.08em; vertical-align: -0.1em; background: var(--orange); border-radius: 1px; }
+.caret.on { display: inline-block; animation: blink 0.7s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
 .hero h1 { margin: 0 0 14px; font: 800 clamp(40px, 6vw, 76px)/1.05 var(--sans); letter-spacing: -0.03em; }
 .hero p { margin: 0 auto; max-width: 560px; font: 500 clamp(16px, 1.6vw, 20px)/1.5 var(--sans); color: var(--ink); opacity: 0.85; }
 .hero button { pointer-events: auto; margin-top: 26px; border: 0; cursor: pointer; padding: 14px 24px; border-radius: 999px; background: var(--glass); color: var(--ink); font: 700 14px var(--sans); box-shadow: inset 0 0 0 1px var(--glass-line), 0 10px 26px rgba(60, 30, 30, 0.1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -156,5 +162,6 @@ body.past #hotspots, body.past #hint, body.past #pager, body.past #card { opacit
   #story-steps .n { order: -1; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .tok { transition: none; }
   #hint .dot::after { animation: none; }
 }
