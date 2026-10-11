@@ -24,8 +24,8 @@ export const hero = {
   // the beat after the landing: the scroll stops here and the story is told before the house
   story: {
     lines: [
-      'Every room is something I’ve made. Engineer first, then product: eight years co-founding Foyr, a browser tool that turns a floor plan into a rendered room.',
-      'Now Build10x: an agent that files building permits, a planner for group trips, and whatever comes next. Let me show you around.',
+      'Every room is something I’ve made.',
+      'Eight years co-founding Foyr, then Build10x: a permit agent, a trip planner, and whatever comes next.',
     ],
   },
 };

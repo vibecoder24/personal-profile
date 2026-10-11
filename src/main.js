@@ -108,7 +108,8 @@ function gotoBeat(i, smooth = true) {
   const to = clamp(i, 0, BEATS - 1) * vh();
   if (!smooth) { programmatic = true; scrollTo(0, to); programmatic = false; return; }
   const dist = Math.abs(to - scrollY) / vh();
-  tween = { from: scrollY, to, t0: performance.now(), dur: STEP_MS + Math.min(1200, Math.max(0, dist - 1) * 300) };
+  const quick = Math.max(scrollY, to) <= 1.02 * vh();   // the landing to the description is a short dolly: faster
+  tween = { from: scrollY, to, t0: performance.now(), dur: (quick ? 1000 : STEP_MS) + Math.min(1200, Math.max(0, dist - 1) * 300) };
 }
 const atBeat = () => scrollY / vh();
 const inBeats = () => atBeat() < BEATS - 1 + 0.02;
@@ -189,9 +190,13 @@ function buildKeys() {
   const OVER = kf([C0.x + 7.5 * d, C0.y + 7.6 * d, C0.z + 30 * d], [C0.x + 0.5, C0.y - 0.7, C0.z]);
   const lift = (k, dy) => kf([k.pos.x, k.pos.y + dy, k.pos.z], [k.look.x, k.look.y + dy, k.look.z]);
   // the landing: the camera sits level with the top floor so its rooms show at the bottom of the frame, not the roof
+  // a touch above the roof line so some of the roof shows; the first scroll dollies in toward the
+  // same look point (the house stays put in the frame, only nearer)
   const TOP = FLOORS * H - SLAB;
-  K[0] = kf([C0.x + 7.5 * d, TOP - 2.2, C0.z + 31 * d], [C0.x + 0.5, TOP + 3.6, C0.z]);
-  K[1] = K[0];   // the description: the camera holds, only the message changes
+  const look0 = [C0.x + 0.5, TOP + 2.2, C0.z];
+  const dir0 = new THREE.Vector3(7.5 * d, 1.2, 31 * d);
+  K[0] = kf([look0[0] + dir0.x, look0[1] + dir0.y, look0[2] + dir0.z], look0);
+  K[1] = kf([look0[0] + dir0.x * 0.78, look0[1] + dir0.y * 0.78, look0[2] + dir0.z * 0.78], look0);
   K[2] = OVER;
   for (let i = 0; i < N; i++) {
     house.centre(i, _c);
