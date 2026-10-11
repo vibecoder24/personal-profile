@@ -25,7 +25,7 @@ export const hero = {
   story: {
     lines: [
       'Every room is something I’ve made.',
-      'Eight years co-founding Foyr, then Build10x: a permit agent, a trip planner, and whatever comes next.',
+      'I’m a product manager in AI and 3D, and I’ve co-founded [two] funded startups along the way.',
     ],
   },
 };
