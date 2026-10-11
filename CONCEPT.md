@@ -45,7 +45,7 @@ Each room shows two walls (the back and the outer side); the inner side opens on
 
 ## Content needed from Prakhar
 
-- 12 to 20 wildlife photographs with place, species and year.
+- Places, species and years for the living room prints (the prints stay drawn, by decision: real photographs would break the style).
 - Years for the landmarks. The bio lines in brackets in `src/content.js`.
 - A TripVault link, the Zermit link.
 

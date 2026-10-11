@@ -129,7 +129,7 @@ export class House {
       if (x1 - x0 < 0.01 || y1 - y0 < 0.01) return;
       const m = rb(x1 - x0, y1 - y0, WALL_T, wallMat, 0.02);
       m.position.set((x0 + x1) / 2, (y0 + y1) / 2, BACK_Z - WALL_T / 2);
-      m.castShadow = false;
+      m.castShadow = true;
       g.add(m);
     };
     if (!op) backPiece(-W / 2, W / 2, 0, WALL_H);
@@ -144,7 +144,7 @@ export class House {
     const straight = curved ? depth + WALL_T - CORNER_R : depth + WALL_T;
     const side = rb(WALL_T, WALL_H, straight, wallMat, 0.02);
     side.position.set(s * (W / 2 + WALL_T / 2), WALL_H / 2, BACK_Z - WALL_T + straight / 2);
-    side.castShadow = side.receiveShadow = false;
+    side.castShadow = true; side.receiveShadow = false;
     side.userData.side = s;
     g.add(side);
     if (curved) {
@@ -153,7 +153,7 @@ export class House {
       const centre = new THREE.Vector3(s * (W / 2 + WALL_T / 2 - CORNER_R), WALL_H / 2, FRONT_Z - CORNER_R);
       for (const rad of [R, CORNER_R - WALL_T / 2]) {   // the outer and inner faces of the curved wall
         const arc = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, WALL_H, 24, 1, true, s > 0 ? 0 : -Math.PI / 2, Math.PI / 2), arcMat);
-        arc.position.copy(centre); arc.userData.side = s; arc.receiveShadow = false;
+        arc.position.copy(centre); arc.userData.side = s; arc.receiveShadow = false; arc.castShadow = true;
         g.add(arc);
       }
       const cap = new THREE.Mesh(new THREE.RingGeometry(CORNER_R - WALL_T / 2, R, 24, 1, s > 0 ? -Math.PI / 2 : Math.PI, Math.PI / 2), clay(r.mood.wall, 0.95));
@@ -192,7 +192,7 @@ export class House {
     const groundTop = -SLAB - 0.02;
     const at = (f, side) => this.rooms.find((r) => r.slot.floor === f && r.slot.side === side);
     this.plates = [];
-    const addPlate = (mesh, side, level) => { mesh.userData.plate = { side, level }; mesh.castShadow = false; mesh.receiveShadow = true; g.add(mesh); this.plates.push(mesh); };
+    const addPlate = (mesh, side, level) => { mesh.userData.plate = { side, level }; mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); this.plates.push(mesh); };
 
     for (const side of [-1, 1]) {
       // one plate per level: the floor of the room above and the ceiling of the room below, running to whichever pushes further
@@ -238,7 +238,7 @@ export class House {
         const zFront = r.slot.dz + BACK_Z - WALL_T, d = zFront - ZB;
         const wing = rb(OUTER - LIP, WALL_H, d, wingMat, 0.03);
         wing.position.set(side * (GAP / 2 + (OUTER - LIP) / 2), f * H + WALL_H / 2, ZB + d / 2);
-        wing.castShadow = false; wing.receiveShadow = false;
+        wing.castShadow = true; wing.receiveShadow = false;
         g.add(wing);
         const win = rb(0.06, 1.0, 0.8, glass, 0.02);
         win.position.set(side * (GAP / 2 + OUTER - LIP + 0.01), f * H + 1.9, ZB + d / 2);
@@ -297,7 +297,7 @@ export class House {
     const roofD = topFront - ZB + 0.6, roofW = 2 * OUTER + GAP + 1.2;
     const roof = new THREE.Mesh(plate(roofW, roofD, 0.6, [0.6, 0.6, 0.9, 0.9], 0.14), slabMat);
     roof.position.set(0, FLOORS * H - SLAB + 0.6, ZB - 0.6 + roofD / 2);
-    roof.castShadow = false; roof.receiveShadow = false;
+    roof.castShadow = true; roof.receiveShadow = false;
     roof.userData.roof = true;
     g.add(roof);
     const chimney = rb(0.55, 0.9, 0.55, slabMat, 0.06);
@@ -344,10 +344,10 @@ export class House {
     const r = this.rooms[i];
     return out.set(r.origin.x, r.origin.y + 1.3, r.origin.z + 0.6);
   }
-  /** Where a room's hotspot sits: up near the ceiling, clear of the figure and the furniture. */
+  /** Where a room's hotspot sits: the middle of the room, a little above eye height. */
   hotspot(i, out = new THREE.Vector3()) {
     const r = this.rooms[i];
-    return out.set(r.origin.x + 0.4, r.origin.y + 2.55, r.origin.z + 1.2);
+    return out.set(r.origin.x, r.origin.y + 1.75, r.origin.z + 0.5);
   }
 }
 

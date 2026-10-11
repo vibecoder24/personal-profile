@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { rooms, hero, shipped, toolkit, story, contact, profile } from './content.js';
+import { easeInOutCubic } from './util.js';
 import { C } from './room.js';
 import { House, H, WALL_H, FLOORS } from './house.js';
 import { snap } from './audio.js';
@@ -61,14 +62,16 @@ const clouds = [];
 {
   const mat = new THREE.MeshStandardMaterial({ color: 0xfff6f2, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.12 });
   let seed = 11; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-  for (let i = 0; i < 9; i++) {
+  // big and high, behind the roof line, drifting left to right at a walking pace
+  for (let i = 0; i < 12; i++) {
     const g = new THREE.Group();
-    const s = 0.8 + rnd() * 1.2;
-    for (const [dx, dy, r] of [[0, 0, 1.1], [-1.1, 0.25, 0.8], [1.2, 0.15, 0.9], [0.3, -0.5, 0.75], [-0.4, 0.55, 0.65]]) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r * s, 18, 14), mat); m.position.set(dx * s, dy * s, 0); g.add(m);
+    const s = 1.3 + rnd() * 1.2;
+    for (const [dx, dy, r] of [[0, 0, 1.1], [-1.1, 0.25, 0.8], [1.2, 0.15, 0.9], [0.3, -0.5, 0.75], [-0.4, 0.55, 0.65], [2.1, -0.1, 0.7]]) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r * s, 18, 14), mat); m.position.set(dx * s, dy * s, 0); m.castShadow = false; g.add(m);
     }
-    g.position.set((rnd() - 0.5) * 50, 2 + rnd() * 16, -14 - rnd() * 18);
-    g.userData.speed = 0.08 + rnd() * 0.1;
+    g.position.set((rnd() - 0.5) * 80, 12 + rnd() * 12, -30 - rnd() * 24);
+    g.userData.speed = 0.35 + rnd() * 0.4;
+    g.userData.bob = rnd() * 6.28;
     scene.add(g); clouds.push(g);
   }
 }
@@ -77,6 +80,9 @@ const clouds = [];
 document.getElementById('hero-title').textContent = hero.title;
 document.getElementById('hero-line').textContent = hero.line1;
 document.getElementById('hero-line2').textContent = hero.line2;
+document.getElementById('story-beat-title').textContent = hero.story.title;
+document.getElementById('story-beat-1').textContent = hero.story.lines[0];
+document.getElementById('story-beat-2').textContent = hero.story.lines[1];
 document.getElementById('hero-cta').textContent = hero.cta;
 document.getElementById('shipped-title').textContent = shipped.title;
 document.getElementById('shipped-line').textContent = shipped.line;
@@ -98,7 +104,21 @@ const ROOM0 = 3, OUTRO = 3 + N;
 const scroller = document.getElementById('scroller');
 for (let i = 0; i < BEATS; i++) { const b = document.createElement('div'); b.className = 'beat'; scroller.appendChild(b); }
 const vh = () => scroller.offsetHeight / BEATS;
-const gotoBeat = (i, smooth = true) => scrollTo({ top: i * vh(), behavior: smooth ? 'smooth' : 'auto' });
+// Scrolling is ours: a wheel flick or a click tweens the page to a beat (no CSS snapping, which
+// fights smooth scrolling), so every move is one eased glide, never a jump.
+let tween = null, programmatic = false, lastScrollAt = -1e9, anchorBeat = 0, scrolling = false;
+function gotoBeat(i, smooth = true) {
+  const to = clamp(i, 0, BEATS - 1) * vh();
+  if (!smooth) { programmatic = true; scrollTo(0, to); programmatic = false; return; }
+  const dist = Math.abs(to - scrollY) / vh();
+  tween = { from: scrollY, to, t0: performance.now(), dur: 900 + Math.min(1400, dist * 350) };
+}
+addEventListener('scroll', () => {
+  if (programmatic || tween) return;
+  const now = performance.now();
+  if (now - lastScrollAt > 260) anchorBeat = Math.round(scrollY / vh());   // a new gesture starts from the beat we were on
+  lastScrollAt = now; scrolling = true;
+}, { passive: true });
 for (const el of document.querySelectorAll('[data-goto]')) el.addEventListener('click', (e) => { e.preventDefault(); if (playing) exitPlay(); gotoBeat(+el.dataset.goto); });
 
 // camera keyframes, world space: computed from the house so a layout change moves them
@@ -121,9 +141,10 @@ function buildKeys() {
   K[2] = OVER;
   for (let i = 0; i < N; i++) {
     house.centre(i, _c);
+    const right = house.rooms[i].slot.side > 0;   // the outer wall is on the camera's side there: come in nearer the centre
     K[ROOM0 + i] = portrait
-      ? kf([_c.x + 1.8, _c.y + 3.0, _c.z + 12.5], [_c.x, _c.y + 0.1, _c.z - 0.4])
-      : kf([_c.x + 3.0, _c.y + 1.9, _c.z + 8.2], [_c.x - 1.2, _c.y - 0.15, _c.z - 0.4]);
+      ? kf([_c.x + (right ? 0.6 : 1.8), _c.y + 3.0, _c.z + 12.5], [_c.x, _c.y + 0.1, _c.z - 0.4])
+      : kf([_c.x + (right ? 1.5 : 3.0), _c.y + 1.9, _c.z + 8.2], [_c.x - (right ? 0.5 : 1.2), _c.y - 0.15, _c.z - 0.4]);
   }
   K[OUTRO] = OVER;
   camera.fov = portrait ? 42 : 30;
@@ -281,13 +302,28 @@ function frame() {
   pointer.x = damp(pointer.x, target.x, 5, dt);
   pointer.y = damp(pointer.y, target.y, 5, dt);
 
+  // the scroll tween, and the snap: once a gesture ends inside the beats, glide to the beat it was heading for
+  const now = performance.now();
+  if (tween) {
+    const k = easeInOutCubic(clamp((now - tween.t0) / tween.dur, 0, 1));
+    programmatic = true; scrollTo(0, tween.from + (tween.to - tween.from) * k); programmatic = false;
+    if (k >= 1) { tween = null; scrolling = false; }
+  } else if (scrolling && !playing && now - lastScrollAt > 220) {
+    scrolling = false;
+    const at = scrollY / vh();
+    if (at < BEATS - 0.6) {
+      const d = at - anchorBeat;
+      const target = Math.abs(d) > 0.08 ? anchorBeat + Math.sign(d) * Math.max(1, Math.round(Math.abs(d))) : anchorBeat;
+      if (Math.abs(target - at) > 0.01) gotoBeat(target);
+    }
+  }
   // scroll → beats, damped so the camera glides
   const raw = dbg.debugProgress != null ? dbg.debugProgress : scrollY / vh();
-  s = dbg.debugProgress != null ? raw : damp(s, clamp(raw, 0, BEATS - 1), 8, dt);
+  s = dbg.debugProgress != null ? raw : damp(s, clamp(raw, 0, BEATS - 1), 6, dt);
   const i = clamp(Math.floor(s), 0, BEATS - 2), frac = clamp(s - i, 0, 1);
 
   house.update(t, pointer);
-  for (const c of clouds) { c.position.x += c.userData.speed * dt; if (c.position.x > 28) c.position.x = -28; }
+  for (const c of clouds) { c.position.x += c.userData.speed * dt; if (c.position.x > 40) c.position.x = -40; c.position.y += Math.sin(t * 0.3 + c.userData.bob) * 0.0015; }
 
   // the camera
   if (dbg.debugCam) {
@@ -317,6 +353,8 @@ function frame() {
     camPos.lerpVectors(A.pos, B.pos, k);
     camLook.lerpVectors(A.look, B.look, k);
     camPos.x += pointer.x * 0.35; camPos.y -= pointer.y * 0.2;
+    // the scene is never quite still: a slow sway, like a hand-held long lens
+    camPos.x += Math.sin(t * 0.21) * 0.22; camPos.y += Math.sin(t * 0.17 + 1) * 0.1; camLook.x += Math.sin(t * 0.21) * 0.06;
     camera.position.copy(camPos);
     camera.lookAt(camLook);
   }
@@ -331,7 +369,8 @@ function frame() {
 
   // the HTML layer follows the beat
   heroEl.style.opacity = (1 - smoothstep(0.1, 0.7, s)).toFixed(3);
-  hero2El.style.opacity = (smoothstep(0.5, 0.95, s) * (1 - smoothstep(1.3, 1.8, s))).toFixed(3);
+  hero2El.style.opacity = (smoothstep(0.55, 0.95, s) * (1 - smoothstep(1.15, 1.6, s))).toFixed(3);
+  hero2El.style.pointerEvents = s > 0.6 && s < 1.5 ? 'auto' : 'none';
   // past the scroller the flat sections take over: everything fixed goes away
   const past = dbg.debugProgress == null && scrollY / vh() > OUTRO + 0.4;
   document.body.classList.toggle('past', past);

@@ -185,6 +185,7 @@ export function build({ index = 4, accent = 0x3aa7c9 } = {}) {
 
   // ---- shelves on the back wall, left, with the souvenirs. Charminar centre of the middle shelf.
   const SHELF = { x: -1.55, w: 2.2, ys: [0.95, 1.5, 2.05] };
+  const BASE = 1.3;   // the souvenirs' resting scale: a third bigger than built, so they read from the room beat
   for (const y of SHELF.ys) {
     const sh = rb(SHELF.w, 0.04, 0.3, wood, 0.01); sh.position.set(SHELF.x, y, -1.1); g.add(sh);
     for (const s of [-1, 1]) { const br = rb(0.03, 0.12, 0.26, woodDark, 0.006); br.position.set(SHELF.x + s * (SHELF.w / 2 - 0.1), y - 0.08, -1.11); g.add(br); }
@@ -204,7 +205,7 @@ export function build({ index = 4, accent = 0x3aa7c9 } = {}) {
   ];
   const _bb = new THREE.Box3(), _sz = new THREE.Vector3(), _ct = new THREE.Vector3();
   const items = SOUVENIRS.map(([id, make, row, dx, label]) => {
-    const mesh = make();
+    const mesh = make(); mesh.scale.setScalar(BASE);
     // an invisible, slightly padded box round each souvenir, so thin spires are easy to grab
     _bb.setFromObject(mesh); _bb.getSize(_sz); _bb.getCenter(_ct);
     const hitBox = new THREE.Mesh(new THREE.BoxGeometry(_sz.x + 0.06, _sz.y + 0.04, _sz.z + 0.06), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
@@ -213,7 +214,7 @@ export function build({ index = 4, accent = 0x3aa7c9 } = {}) {
     mesh.position.copy(homePos);
     mesh.rotation.y = (dx > 0 ? -1 : 1) * 0.15;
     g.add(mesh);
-    return { id, mesh, home: homePos, homeRot: mesh.rotation.y, label, packed: false, target: null, targetScale: 1, isHome: id === 'charminar' };
+    return { id, mesh, home: homePos, homeRot: mesh.rotation.y, label, packed: false, target: null, targetScale: BASE, isHome: id === 'charminar' };
   });
 
   // ---- nightstand with the globe and the phone; a lamp on the wall above it
@@ -229,12 +230,13 @@ export function build({ index = 4, accent = 0x3aa7c9 } = {}) {
   const phone = rb(0.07, 0.008, 0.14, clay(INK, 0.5), 0.008); phone.position.set(NS.x + 0.14, 0.554, NS.z + 0.05); phone.rotation.y = -0.4; g.add(phone);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.125), new THREE.MeshStandardMaterial({ map: phoneTexture(), emissive: 0xffffff, emissiveMap: phoneTexture(), emissiveIntensity: 0.5, roughness: 0.4 }));
   screen.rotation.x = -Math.PI / 2; screen.rotation.z = -0.4; screen.position.set(NS.x + 0.14, 0.5585, NS.z + 0.05); g.add(screen);
-  const sconce = cyl(0.06, 0.09, 0.1, clay(0xf2d38a, 0.8), 20); sconce.position.set(NS.x, 1.7, -1.17); g.add(sconce);
-  const sconceArm = rb(0.03, 0.03, 0.1, clay(INK, 0.6), 0.01); sconceArm.position.set(NS.x, 1.78, -1.2); g.add(sconceArm);
+  const sconcePlate = cyl(0.07, 0.07, 0.02, clay(INK, 0.6), 20); sconcePlate.rotation.x = Math.PI / 2; sconcePlate.position.set(NS.x, 1.82, -1.24); sconcePlate.castShadow = false; g.add(sconcePlate);
+  const sconceArm = rb(0.05, 0.05, 0.16, clay(INK, 0.6), 0.015); sconceArm.position.set(NS.x, 1.82, -1.16); g.add(sconceArm);
+  const sconce = cyl(0.06, 0.1, 0.12, clay(0xf2d38a, 0.8), 20); sconce.position.set(NS.x, 1.72, -1.09); g.add(sconce);
   const glow = new THREE.PointLight(0xffd9a0, 0.9, 3, 2); glow.position.set(NS.x, 1.6, -1.0); g.add(glow);
 
   // ---- a backpack by the door, a rug beside the bed, a hat on the headboard post
-  const pack = new THREE.Group(); pack.position.set(-2.55, 0, 1.2); pack.rotation.y = 0.5; g.add(pack);
+  const pack = new THREE.Group(); pack.position.set(2.55, 0, 1.3); pack.rotation.y = -0.6; g.add(pack);   // by the door, in the right wall
   const pBody = rb(0.32, 0.42, 0.2, clay(0x4f8f6f, 0.9), 0.07); pBody.position.y = 0.23; pBody.rotation.x = 0.12; pack.add(pBody);
   const pPocket = rb(0.24, 0.18, 0.08, clay(0x3f7a5c, 0.9), 0.04); pPocket.position.set(0, 0.15, 0.13); pPocket.rotation.x = 0.12; pack.add(pPocket);
   const pTop = rb(0.3, 0.1, 0.22, clay(0x3f7a5c, 0.9), 0.04); pTop.position.set(0, 0.46, -0.02); pack.add(pTop);
@@ -244,7 +246,7 @@ export function build({ index = 4, accent = 0x3aa7c9 } = {}) {
   const rugMat = clay(0xffffff, 0.95); rugMat.map = runnerTexture();
   const rug = rb(1.3, 0.025, 0.7, rugMat, 0.01); rug.position.set(BED.x - 0.2, 0.0125, BED.z + BED.d / 2 + 0.5); rug.castShadow = false; g.add(rug);
   // the sun hat sits on the floor by the backpack, ready to go
-  const hat = new THREE.Group(); hat.position.set(-2.1, 0, 1.55); hat.rotation.y = 0.4; g.add(hat);
+  const hat = new THREE.Group(); hat.position.set(2.15, 0, 1.7); hat.rotation.y = 0.4; g.add(hat);
   const crown = cyl(0.11, 0.12, 0.08, clay(0xe8c9a0, 0.9), 24); crown.position.y = 0.05; hat.add(crown);
   const brim = cyl(0.19, 0.19, 0.012, clay(0xe8c9a0, 0.9), 28); brim.position.y = 0.012; hat.add(brim);
   const band = cyl(0.115, 0.115, 0.025, clay(INK, 0.8), 24); band.position.y = 0.03; hat.add(band);
@@ -271,14 +273,14 @@ export function build({ index = 4, accent = 0x3aa7c9 } = {}) {
   const SLOTS = [[0.12, -0.12], [0.26, -0.12], [0.12, 0.1], [0.26, 0.1], [0.19, 0.0], [0.05, 0.0]];
   const packedOrder = [];
   const _w = new THREE.Vector3();
-  function sendHome(it) { it.target = it.home.clone(); it.targetRot = it.homeRot; it.targetScale = 1; it.packed = false; const i = packedOrder.indexOf(it); if (i >= 0) packedOrder.splice(i, 1); }
+  function sendHome(it) { it.target = it.home.clone(); it.targetRot = it.homeRot; it.targetScale = BASE; it.packed = false; const i = packedOrder.indexOf(it); if (i >= 0) packedOrder.splice(i, 1); }
   function packItem(it) {
     const slot = SLOTS[Math.min(packedOrder.length, SLOTS.length - 1)];
     packedOrder.push(it);
     it.packed = true;
     it.target = new THREE.Vector3(CASE.x + slot[0], BED.top + 0.12 + 0.02, CASE.z + slot[1]);
     it.targetRot = (Math.random() - 0.5) * 0.6;
-    it.targetScale = 0.62;
+    it.targetScale = 0.62 * BASE;
   }
   const overCase = (v) => Math.abs(v.x - CASE.x) < CASE.w / 2 + 0.1 && Math.abs(v.z - CASE.z) < CASE.d / 2 + 0.15;
   const hint = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.008, 6, 48), new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.5, depthWrite: false }));
@@ -309,7 +311,7 @@ export function build({ index = 4, accent = 0x3aa7c9 } = {}) {
       if (!held || !worldRay.intersectPlane(carryPlane, hit)) return;
       g.worldToLocal(hit);
       held.mesh.position.set(clamp(hit.x, -2.9, 2.9), 1.05, clamp(hit.z, -1.0, 2.3));
-      held.mesh.scale.setScalar(lerp(held.mesh.scale.x, 0.85, 0.3));
+      held.mesh.scale.setScalar(lerp(held.mesh.scale.x, 0.85 * BASE, 0.3));
       caseGlow.material.opacity = overCase(held.mesh.position) ? 0.28 : 0.1;
     },
     up() {

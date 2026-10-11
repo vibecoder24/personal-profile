@@ -31,7 +31,7 @@ export function build({ index = 2, accent = YELLOW } = {}) {
   for (const y of [0.9, 2.3]) for (const dx of [-0.15, 0.15]) { const screw = sphere(0.012, ink, 8); screw.position.set(bayX(0) + dx, y, WALL_Z + 0.09); g.add(screw); }
 
   // ---- the stack of sheets leaning on the painted half of the wall, waiting
-  const STACK = { x: 2.3, z: -0.95 };
+  const STACK = { x: 2.0, z: -0.95 };
   const sheets = [];
   for (let i = 0; i < 3; i++) {
     const s = makeSheet();
@@ -46,8 +46,10 @@ export function build({ index = 2, accent = YELLOW } = {}) {
 
   // ---- the painted wall: the right half is going yellow, roller stripes, a tray and a roller
   const paint = clay(accent, 0.9);
-  for (const [x, y, w, h] of [[1.0, 2.25, 0.9, 2.2], [1.9, 2.0, 0.9, 2.7], [2.7, 2.45, 0.6, 1.8]]) {
-    const p = rb(w, h, 0.012, paint, 0.004); p.position.set(x, y, -1.244); p.castShadow = false; g.add(p);
+  // rolled from the ceiling down, each roller width stopping at its own height, so the edge is ragged
+  const TOP = 3.38;
+  for (const [x0, cols] of [[0.6, [2.2, 2.0, 2.35, 2.1]], [1.6, [2.7, 2.9, 2.6, 2.75]], [2.5, [1.8, 2.0, 1.7]]]) {
+    cols.forEach((h, i) => { const p = rb(0.25, h, 0.012, paint, 0.004); p.position.set(x0 + 0.125 + i * 0.25, TOP - h / 2, -1.244); p.castShadow = false; g.add(p); });
   }
   const tray = rb(0.5, 0.06, 0.32, steel, 0.01); tray.position.set(1.3, 0.03, 0.6); g.add(tray);
   const pool = rb(0.42, 0.03, 0.22, paint, 0.01); pool.position.set(1.3, 0.055, 0.63); pool.castShadow = false; g.add(pool);
@@ -97,29 +99,38 @@ export function build({ index = 2, accent = YELLOW } = {}) {
   bench.add(contactPool(0.95, 0.5, 0.3));
 
   // ---- the wheelbarrow of rubble by the door
-  const barrow = new THREE.Group(); barrow.position.set(-2.1, 0, 1.5); barrow.rotation.y = 0.8; g.add(barrow);
-  const tub = rb(0.7, 0.3, 0.55, clay(0x4f6fa8, 0.7), 0.06); tub.position.set(0.05, 0.4, 0); tub.rotation.z = 0.08; barrow.add(tub);
-  const wheel = cyl(0.17, 0.17, 0.08, ink, 20); wheel.rotation.z = Math.PI / 2; wheel.position.set(0.5, 0.17, 0); barrow.add(wheel);
+  // the wheel at the front (+x), the tub over it, two handles running back from the tub, two legs under the back
+  const barrow = new THREE.Group(); barrow.position.set(-2.0, 0, 1.45); barrow.rotation.y = 0.9; g.add(barrow);
+  const tub = rb(0.72, 0.32, 0.56, clay(0x4f6fa8, 0.7), 0.07); tub.position.set(0.0, 0.42, 0); tub.rotation.z = 0.1; barrow.add(tub);
+  const tubLip = rb(0.76, 0.04, 0.6, clay(0x3f5c90, 0.7), 0.015); tubLip.position.set(0.0, 0.58, 0); tubLip.rotation.z = 0.1; barrow.add(tubLip);
+  const wheel = cyl(0.16, 0.16, 0.07, ink, 20); wheel.rotation.z = Math.PI / 2; wheel.position.set(0.42, 0.16, 0); barrow.add(wheel);
+  const hub = cyl(0.05, 0.05, 0.09, steel, 12); hub.rotation.z = Math.PI / 2; hub.position.copy(wheel.position); barrow.add(hub);
+  const axle = rb(0.5, 0.035, 0.035, steel, 0.01); axle.position.set(0.1, 0.22, 0); axle.rotation.z = 0.35; barrow.add(axle);
   for (const s of [-1, 1]) {
-    const handle = rb(1.2, 0.04, 0.04, steel, 0.01); handle.position.set(-0.1, 0.42, s * 0.24); handle.rotation.z = -0.12; barrow.add(handle);
-    const leg = rb(0.04, 0.34, 0.04, steel, 0.01); leg.position.set(-0.45, 0.17, s * 0.22); barrow.add(leg);
+    const handle = rb(0.7, 0.04, 0.04, steel, 0.012); handle.position.set(-0.6, 0.46, s * 0.24); handle.rotation.z = -0.1; barrow.add(handle);
+    const grip = rb(0.14, 0.05, 0.05, ink, 0.02); grip.position.set(-0.9, 0.49, s * 0.24); barrow.add(grip);
+    const leg = rb(0.04, 0.36, 0.04, steel, 0.01); leg.position.set(-0.3, 0.18, s * 0.22); barrow.add(leg);
   }
-  for (let i = 0; i < 7; i++) { const r = sphere(0.06 + (i % 3) * 0.02, clay(i % 2 ? 0xb7b0a6 : 0xc9c2b7, 1), 10); r.position.set(-0.15 + (i % 4) * 0.14, 0.58, -0.15 + Math.floor(i / 2) * 0.1); r.scale.y = 0.7; barrow.add(r); }
-  barrow.add(contactPool(0.55, 0.3, 0.3));
+  for (let i = 0; i < 7; i++) { const r = sphere(0.06 + (i % 3) * 0.02, clay(i % 2 ? 0xb7b0a6 : 0xc9c2b7, 1), 10); r.position.set(-0.18 + (i % 4) * 0.13, 0.6, -0.15 + Math.floor(i / 2) * 0.1); r.scale.y = 0.7; barrow.add(r); }
+  barrow.add(contactPool(0.6, 0.32, 0.3));
 
   // ---- the drop cloth, a work light, a toolbox, a cone, the rolled plan
-  const cloth = rb(2.2, 0.02, 1.5, clay(CREAM, 1), 0.01); cloth.position.set(0.3, 0.01, 1.5); cloth.castShadow = false; g.add(cloth);
+  // the drop cloth: a few overlapping soft-edged sheets, thrown down rather than laid out
+  for (const [x, z, w, d, ry] of [[0.3, 1.5, 2.0, 1.3, 0.05], [-0.3, 1.2, 1.3, 1.0, -0.25], [0.9, 1.75, 1.2, 1.1, 0.3], [0.1, 2.0, 1.5, 0.7, -0.08]]) {
+    const cloth = rb(w, 0.035, d, clay(0xf1ebdd, 1), 0.017, 6); cloth.position.set(x, 0.0175, z); cloth.rotation.y = ry; cloth.castShadow = false; g.add(cloth);
+  }
   for (const [x, z, r, l] of [[-0.4, 1.0, 0.03, 0.6], [0.9, 1.9, 0.025, 0.4], [0.2, 2.0, 0.03, 0.5]]) { const fold = capsule(r, l, clay(0xece4d2, 1)); fold.rotation.z = Math.PI / 2; fold.rotation.y = r * 7; fold.position.set(x, 0.035, z); g.add(fold); }
   const lamp = new THREE.Group(); lamp.position.set(-2.4, 0, 0.0); g.add(lamp);
-  for (let i = 0; i < 3; i++) { const leg = rb(0.025, 1.1, 0.025, ink, 0.005); const a = i * 2.09; leg.position.set(Math.cos(a) * 0.18, 0.55, Math.sin(a) * 0.18); leg.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3); lamp.add(leg); }
-  const lampHead = rb(0.36, 0.26, 0.14, clay(accent, 0.6), 0.03); lampHead.position.set(0.0, 1.25, 0.05); lampHead.rotation.x = -0.4; lamp.add(lampHead);
-  const lampFace = rb(0.3, 0.2, 0.02, new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xfff0c0, emissiveIntensity: 1.2, roughness: 0.4 }), 0.01); lampFace.position.set(0, 1.27, 0.125); lampFace.rotation.x = -0.4; lampFace.castShadow = false; lamp.add(lampFace);
-  const glow = new THREE.PointLight(0xffe6b0, 1.4, 4.5, 2); glow.position.set(0.2, 1.3, 0.6); lamp.add(glow);
+  for (let i = 0; i < 3; i++) { const leg = rb(0.025, 0.85, 0.025, ink, 0.005); const a = i * 2.09; leg.position.set(Math.cos(a) * 0.13, 0.42, Math.sin(a) * 0.13); leg.rotation.set(Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22); lamp.add(leg); }
+  const lampPost = cyl(0.02, 0.02, 0.3, ink, 8); lampPost.position.y = 0.95; lamp.add(lampPost);
+  const lampHead = rb(0.36, 0.26, 0.14, clay(accent, 0.6), 0.03); lampHead.position.set(0.0, 1.15, 0.05); lampHead.rotation.x = -0.4; lamp.add(lampHead);
+  const lampFace = rb(0.3, 0.2, 0.02, new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xfff0c0, emissiveIntensity: 1.2, roughness: 0.4 }), 0.01); lampFace.position.set(0, 1.17, 0.125); lampFace.rotation.x = -0.4; lampFace.castShadow = false; lamp.add(lampFace);
+  const glow = new THREE.PointLight(0xffe6b0, 1.4, 4.5, 2); glow.position.set(0.2, 1.2, 0.6); lamp.add(glow);
   const box = rb(0.5, 0.22, 0.26, clay(0xd64b5a, 0.7), 0.03); box.position.set(-1.6, 0.11, 2.0); box.rotation.y = -0.3; g.add(box);
   const boxHandle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 8, 20, Math.PI), ink); boxHandle.position.set(-1.6, 0.22, 2.0); boxHandle.rotation.y = -0.3; g.add(boxHandle);
-  const cone = cyl(0.02, 0.14, 0.42, clay(SAFETY, 0.8), 20); cone.position.set(2.5, 0.21, 0.6); g.add(cone);
-  const coneBase = rb(0.3, 0.025, 0.3, ink, 0.01); coneBase.position.set(2.5, 0.0125, 0.6); g.add(coneBase);
-  const coneBand = cyl(0.075, 0.095, 0.07, clay(0xf4f0e6, 0.8), 20); coneBand.position.set(2.5, 0.27, 0.6); g.add(coneBand);
+  const cone = cyl(0.02, 0.14, 0.42, clay(SAFETY, 0.8), 20); cone.position.set(1.55, 0.21, 2.3); g.add(cone);
+  const coneBase = rb(0.3, 0.025, 0.3, ink, 0.01); coneBase.position.set(1.55, 0.0125, 2.3); g.add(coneBase);
+  const coneBand = cyl(0.075, 0.095, 0.07, clay(0xf4f0e6, 0.8), 20); coneBand.position.set(1.55, 0.27, 2.3); g.add(coneBand);
 
   // the plan: rolled on the floor, unrolls on a click
   const planTex = planTexture();

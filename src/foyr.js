@@ -215,7 +215,7 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
 
   // one big framed drawing over the sofa: the floor plan of this very room, drafted in ink
   {
-    const w = 1.3, h = 0.85, x = 1.25, y = 1.95;
+    const w = 1.3, h = 0.85, x = 1.0, y = 2.0;
     const frame = rb(w + 0.1, h + 0.1, 0.05, ink, 0.01); frame.position.set(x, y, -1.225); g.add(frame);
     const mount = rb(w + 0.02, h + 0.02, 0.052, white, 0.005); mount.position.set(x, y, -1.222); g.add(mount);
     const art = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.12, h - 0.12), new THREE.MeshStandardMaterial({ map: roomPlanArt(), roughness: 0.95 }));
@@ -244,10 +244,10 @@ export function build({ index = 1, accent = 0x3f7ee8 } = {}) {
   const kinds = [
     ['rug', new THREE.Vector3(0.2, 0, 0.6), 0],
     ['sofa', new THREE.Vector3(0.1, 0, -0.5), 0],
-    ['loveseat', new THREE.Vector3(1.8, 0, 0.8), -Math.PI / 2],
+    ['loveseat', new THREE.Vector3(1.65, 0, 0.55), -Math.PI / 2],
     ['table', new THREE.Vector3(0.2, 0, 0.78), 0],
     ['lamp', new THREE.Vector3(-2.5, 0, -0.7), 0],
-    ['plant', new THREE.Vector3(-1.75, 0, -0.8), 0],
+    ['plant', new THREE.Vector3(2.2, 0, -0.95), 0],
   ];
   const _box = new THREE.Box3();
   // build variant v of a kind, measure its footprint, hang its contact shadow under it

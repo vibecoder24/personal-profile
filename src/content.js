@@ -21,6 +21,14 @@ export const hero = {
   line1: 'I build spaces. Tools for designing rooms, filing permits, planning trips.',
   line2: 'This is my house. Every room is something I’ve made. Let me show you around.',
   cta: 'Look around',
+  // the beat after the landing: the scroll stops here and the story is told before the house
+  story: {
+    title: 'How I got here',
+    lines: [
+      'Engineer first, then product. Eight years co-founding and running product at Foyr, a browser tool that turns a floor plan into a rendered room.',
+      'Now Build10x: an agent that files building permits, a planner for group trips, and whatever comes next. The house below is the long version.',
+    ],
+  },
 };
 
 // The rooms of the house, in scroll order. `panel` is the glass card beside the room:

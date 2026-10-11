@@ -285,6 +285,7 @@ export class Room {
     // ---- a pendant over the desk, hung from the ceiling slab
     {
       const cord = cyl(0.006, 0.006, 1.0, clay(C.dark, 0.6), 8); cord.position.set(-0.3, 2.9, -0.3); g.add(cord);
+      const rose = cyl(0.07, 0.07, 0.03, clay(C.white, 0.7), 20); rose.position.set(-0.3, 3.385, -0.3); rose.castShadow = false; g.add(rose);
       const shade = cyl(0.1, 0.24, 0.22, clay(C.orange, 0.8), 32); shade.position.set(-0.3, 2.3, -0.3); g.add(shade);
       const bulb = sphere(0.045, new THREE.MeshStandardMaterial({ color: 0xfff1cc, emissive: 0xffe2a0, emissiveIntensity: 1.2, roughness: 0.5 }), 16); bulb.position.set(-0.3, 2.21, -0.3); bulb.castShadow = false; g.add(bulb);
       const glow = new THREE.PointLight(0xffd9a0, 1.6, 4, 2); glow.position.set(-0.3, 2.15, -0.3); g.add(glow);
@@ -292,12 +293,12 @@ export class Room {
 
     // ---- a wall clock, right of the corkboard
     {
-      const cx = 1.78, cy = 2.08;
-      const face = cyl(0.17, 0.17, 0.03, clay(C.white, 0.7), 40); face.rotation.x = Math.PI / 2; face.position.set(cx, cy, -1.21); g.add(face);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.014, 10, 48), clay(C.dark, 0.6)); rim.position.set(cx, cy, -1.195); g.add(rim);
-      const hh = rb(0.012, 0.09, 0.008, clay(C.dark, 0.6), 0.003); hh.position.set(cx - 0.02, cy + 0.035, -1.19); hh.rotation.z = 0.5; g.add(hh);
-      const mh = rb(0.01, 0.13, 0.008, clay(C.dark, 0.6), 0.003); mh.position.set(cx + 0.04, cy + 0.045, -1.19); mh.rotation.z = -0.7; g.add(mh);
-      const dot = sphere(0.014, clay(C.orange, 0.6), 10); dot.position.set(cx, cy, -1.185); g.add(dot);
+      const cx = 2.05, cy = 2.15;
+      const face = cyl(0.17, 0.17, 0.03, clay(C.white, 0.7), 40); face.rotation.x = Math.PI / 2; face.position.set(cx, cy, -1.235); face.castShadow = false; g.add(face);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.014, 10, 48), clay(C.dark, 0.6)); rim.position.set(cx, cy, -1.22); rim.castShadow = false; g.add(rim);
+      const hh = rb(0.012, 0.09, 0.008, clay(C.dark, 0.6), 0.003); hh.position.set(cx - 0.02, cy + 0.035, -1.214); hh.rotation.z = 0.5; g.add(hh);
+      const mh = rb(0.01, 0.13, 0.008, clay(C.dark, 0.6), 0.003); mh.position.set(cx + 0.04, cy + 0.045, -1.214); mh.rotation.z = -0.7; g.add(mh);
+      const dot = sphere(0.014, clay(C.orange, 0.6), 10); dot.position.set(cx, cy, -1.21); g.add(dot);
     }
 
     // ---- on the wall: shelf with a book and a plant, a corkboard, a picture frame
@@ -336,12 +337,11 @@ export class Room {
       g.add(pin);
     }
     const frame = rb(0.62, 0.5, 0.05, clay(C.frame, 0.8), 0.03);
-    frame.position.set(1.4, 1.45, -1.2);
-    frame.rotation.z = -0.1;
+    frame.position.set(1.6, 1.4, -1.225);
+    frame.castShadow = false;
     g.add(frame);
     const frameIn = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.38), new THREE.MeshStandardMaterial({ map: pictureTexture(), roughness: 0.9 }));
-    frameIn.position.set(1.4, 1.45, -1.172);
-    frameIn.rotation.z = -0.1;
+    frameIn.position.set(1.6, 1.4, -1.197);
     g.add(frameIn);
 
     // ---- floor plant, big soft leaves, in the back corner past the desk

@@ -50,13 +50,13 @@ export function build({ index = 5, accent = 0xf2a54a } = {}) {
   // the back: a thick curved band round the rear half, capped on top, so it reads as a tub chair
   const backMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.95, side: THREE.DoubleSide });
   const T0 = Math.PI * 0.55, TL = Math.PI * 0.9;
-  for (const r of [0.46, 0.38]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(r, r - 0.02, 0.5, 32, 1, true, T0, TL), backMat); band.position.y = 0.7; band.castShadow = r > 0.4; chair.add(band); }
-  const capTop = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.46, 32, 1, T0 - Math.PI / 2, TL), backMat); capTop.rotation.x = -Math.PI / 2; capTop.position.y = 0.95; chair.add(capTop);
-  for (const a of [T0, T0 + TL]) { const end = rb(0.08, 0.5, 0.03, fab, 0.012); end.position.set(Math.sin(a) * 0.42, 0.7, Math.cos(a) * 0.42); end.rotation.y = a; chair.add(end); }
+  for (const r of [0.46, 0.36]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(r, r - 0.02, 0.46, 32, 1, true, T0, TL), backMat); band.position.y = 0.68; band.castShadow = r > 0.4; chair.add(band); }
+  const roll = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.052, 10, 48, TL), fab); roll.rotation.x = -Math.PI / 2; roll.rotation.z = T0 - Math.PI / 2; roll.position.y = 0.91; chair.add(roll);   // the padded top edge
+  for (const a of [T0, T0 + TL]) { const end = rb(0.1, 0.46, 0.03, fab, 0.012); end.position.set(Math.sin(a) * 0.41, 0.68, Math.cos(a) * 0.41); end.rotation.y = a; chair.add(end); }
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; const leg = cyl(0.025, 0.03, 0.1, woodDark, 8); leg.position.set(Math.cos(a) * 0.3, 0.05, Math.sin(a) * 0.3); chair.add(leg); }
-  const throwB = rb(0.5, 0.04, 0.4, clay(0x9bbf8a, 1), 0.02); throwB.position.set(0.25, 0.6, -0.1); throwB.rotation.set(0.1, 0.3, -0.3); chair.add(throwB);
+  const throwB = rb(0.34, 0.035, 0.3, clay(0x9bbf8a, 1), 0.015); throwB.position.set(0.26, 0.545, 0.12); throwB.rotation.set(0.05, 0.25, -0.1); chair.add(throwB);   // folded on the seat edge
   chair.add(contactPool(0.5, 0.5, 0.32));
-  const cat = new THREE.Group(); cat.position.set(-0.02, 0.55, 0.05); cat.rotation.y = -0.4; chair.add(cat);
+  const cat = new THREE.Group(); cat.position.set(-0.04, 0.55, 0.02); cat.rotation.y = -1.3; chair.add(cat);   // head toward the room
   const fur = clay(0xe09a4a, 0.95), furDark = clay(0xc77f36, 0.95);
   const catBody = sphere(0.19, fur, 20); catBody.scale.set(1.25, 0.6, 0.95); catBody.position.y = 0.1; cat.add(catBody);
   const catHead = sphere(0.1, fur, 18); catHead.position.set(0.2, 0.15, 0.03); cat.add(catHead);
@@ -71,7 +71,7 @@ export function build({ index = 5, accent = 0xf2a54a } = {}) {
   const lampBase = cyl(0.25, 0.27, 0.06, clay(0x2a2d36, 0.6), 28); lampBase.position.y = 0.03; lamp.add(lampBase);
   const stem = cyl(0.018, 0.018, 1.1, brass, 10); stem.position.y = 0.55; lamp.add(stem);
   const arc = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.018, 8, 48, Math.PI / 2), brass); arc.position.set(1.2, 1.1, 0); arc.rotation.z = Math.PI / 2; lamp.add(arc);
-  const shade = cyl(0.12, 0.22, 0.26, clay(CREAM, 0.9), 28); shade.position.set(1.2, 2.2, 0); shade.rotation.x = Math.PI; lamp.add(shade);
+  const shade = cyl(0.11, 0.22, 0.26, clay(CREAM, 0.9), 28); shade.position.set(1.2, 2.15, 0); lamp.add(shade);   // narrow at the top, bell below
   const glow = new THREE.PointLight(0xffdfb0, 1.3, 4.5, 2); glow.position.set(1.2, 2.0, 0); lamp.add(glow);
 
   // ---- the low table with the toolkit

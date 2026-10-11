@@ -84,21 +84,21 @@ export function build({ index = 4, accent = 0xf2b45a } = {}) {
   bag.add(contactPool(0.32, 0.22, 0.3));
 
   // ---- the tripod by the right wall, camera on it, pointed at the room
-  const tripod = new THREE.Group(); tripod.position.set(2.0, 0, 0.5); tripod.rotation.y = -0.6; g.add(tripod);
-  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; const leg = cyl(0.012, 0.016, 1.15, ink, 10); leg.position.set(Math.cos(a) * 0.17, 0.56, Math.sin(a) * 0.17); leg.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3); tripod.add(leg); }
-  const column = cyl(0.016, 0.016, 0.3, ink, 10); column.position.y = 1.22; tripod.add(column);
-  const head = rb(0.08, 0.07, 0.08, ink, 0.02); head.position.y = 1.4; tripod.add(head);
-  const tCam = rb(0.17, 0.11, 0.08, ink, 0.015); tCam.position.set(0, 1.49, 0); tripod.add(tCam);
-  const tLens = cyl(0.045, 0.055, 0.28, clay(0xf0ead8, 0.5), 20); tLens.rotation.x = Math.PI / 2; tLens.position.set(0, 1.49, 0.18); tripod.add(tLens);
-  const tRing = cyl(0.056, 0.056, 0.03, ink, 20); tRing.rotation.x = Math.PI / 2; tRing.position.set(0, 1.49, 0.1); tripod.add(tRing);
-  tripod.add(contactPool(0.28, 0.28, 0.28));
+  const tripod = new THREE.Group(); tripod.position.set(2.0, 0, 0.5); tripod.rotation.y = -1.3; g.add(tripod);   // the lens points into the room
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; const leg = cyl(0.012, 0.016, 1.0, ink, 10); leg.position.set(Math.cos(a) * 0.12, 0.49, Math.sin(a) * 0.12); leg.rotation.set(Math.sin(a) * 0.24, 0, -Math.cos(a) * 0.24); tripod.add(leg); }
+  const column = cyl(0.016, 0.016, 0.3, ink, 10); column.position.y = 1.08; tripod.add(column);
+  const head = rb(0.08, 0.07, 0.08, ink, 0.02); head.position.y = 1.26; tripod.add(head);
+  const tCam = rb(0.17, 0.11, 0.08, ink, 0.015); tCam.position.set(0, 1.35, 0); tripod.add(tCam);
+  const tLens = cyl(0.045, 0.055, 0.28, clay(0xf0ead8, 0.5), 20); tLens.rotation.x = Math.PI / 2; tLens.position.set(0, 1.35, 0.18); tripod.add(tLens);
+  const tRing = cyl(0.056, 0.056, 0.03, ink, 20); tRing.rotation.x = Math.PI / 2; tRing.position.set(0, 1.35, 0.1); tripod.add(tRing);
+  tripod.add(contactPool(0.24, 0.24, 0.28));
 
   // ---- the arc lamp on the left, the big plant back-right, the sideboard by the door with prints leaning
   const lamp = new THREE.Group(); lamp.position.set(-2.3, 0, -0.4); g.add(lamp);
   const lampBase = cyl(0.26, 0.28, 0.06, clay(0xd8d2c8, 0.8), 28); lampBase.position.y = 0.03; lamp.add(lampBase);
   const arc = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.018, 8, 48, Math.PI / 2), brass); arc.position.set(1.25, 0.9, 0); arc.rotation.z = Math.PI / 2; lamp.add(arc);
   const stemL = cyl(0.018, 0.018, 0.9, brass, 10); stemL.position.y = 0.45; lamp.add(stemL);
-  const shade = cyl(0.14, 0.24, 0.3, clay(CREAM, 0.9), 28); shade.position.set(1.25, 2.05, 0); shade.rotation.x = Math.PI; lamp.add(shade);
+  const shade = cyl(0.13, 0.24, 0.3, clay(CREAM, 0.9), 28); shade.position.set(1.25, 2.0, 0); lamp.add(shade);   // narrow at the top, bell below
   const bulbGlow = new THREE.PointLight(0xffe0b8, 0.8, 4, 2); bulbGlow.position.set(1.25, 1.85, 0); lamp.add(bulbGlow);
   const plant = new THREE.Group(); plant.position.set(2.35, 0, -0.75); g.add(plant);
   const pot = cyl(0.26, 0.2, 0.46, clay(0xc9a07a, 0.9), 24); pot.position.y = 0.23; plant.add(pot);
@@ -106,19 +106,24 @@ export function build({ index = 4, accent = 0xf2b45a } = {}) {
   for (let i = 0; i < 7; i++) {
     const a = i * 0.9, h = 0.8 + (i % 3) * 0.35;
     const stem = cyl(0.012, 0.016, h, clay(0x4f8a3f, 0.9), 8); stem.position.set(Math.cos(a) * 0.08, 0.45 + h / 2, Math.sin(a) * 0.08); stem.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); plant.add(stem);
-    const leaf = sphere(0.28, clay(i % 2 ? 0x4f8a3f : 0x5f9c4a, 0.9), 18); leaf.scale.set(1, 0.08, 0.75); leaf.position.set(Math.cos(a) * (0.08 + h * 0.34), 0.45 + h * 0.94, Math.sin(a) * (0.08 + h * 0.34)); leaf.rotation.set(Math.sin(a) * 0.5, -a, -Math.cos(a) * 0.5); plant.add(leaf);
-    for (const s of [-1, 1]) { const notch = sphere(0.09, clay(0xffffff, 1), 10); notch.visible = false; plant.add(notch); }
+    // a long leaf pointing out from the stem, drooping, with a pale vein
+    const leaf = new THREE.Group(); leaf.position.set(Math.cos(a) * (0.08 + h * 0.3), 0.45 + h * 0.95, Math.sin(a) * (0.08 + h * 0.3)); leaf.rotation.set(0, -a + Math.PI / 2, 0); leaf.rotateX(0.55); plant.add(leaf);
+    const blade = sphere(0.2, clay(i % 2 ? 0x4f8a3f : 0x5f9c4a, 0.9), 18); blade.scale.set(0.55, 0.06, 1.0); blade.position.z = 0.16; leaf.add(blade);
+    const vein = rb(0.012, 0.014, 0.36, clay(0x9fd48a, 0.9), 0.004); vein.position.set(0, 0.012, 0.16); vein.castShadow = false; leaf.add(vein);
   }
   plant.add(contactPool(0.32, 0.32, 0.3));
-  const side = rb(1.2, 0.6, 0.4, clay(0xe6d3b8, 0.9), 0.03); side.position.set(-2.4, 0.3, 1.1); side.rotation.y = Math.PI / 2; g.add(side);
-  for (const z of [0.85, 1.35]) { const dr = rb(0.4, 0.4, 0.01, clay(0xd9c3a0, 0.9), 0.005); dr.position.set(-2.19, 0.3, z); dr.rotation.y = Math.PI / 2; g.add(dr); const kn = sphere(0.015, brass, 8); kn.position.set(-2.18, 0.3, z); g.add(kn); }
-  g.add(contactPool(0.3, 0.7, 0.3)).position.set(-2.4, 0.004, 1.1);
-  const oldCam = rb(0.16, 0.1, 0.07, clay(0x7a6a58, 0.6), 0.012); oldCam.position.set(-2.4, 0.65, 0.95); oldCam.rotation.y = Math.PI / 2 + 0.3; g.add(oldCam);
-  const oldLens = cyl(0.03, 0.03, 0.04, ink, 16); oldLens.rotation.z = Math.PI / 2; oldLens.position.set(-2.35, 0.65, 0.93); g.add(oldLens);
-  const stack = rb(0.3, 0.06, 0.4, clay(0xfbfaf6, 0.9), 0.005); stack.position.set(-2.4, 0.63, 1.35); g.add(stack);
-  const cactus = capsule(0.04, 0.12, clay(0x5f9c4a, 0.9)); cactus.position.set(-2.4, 0.76, 1.6); g.add(cactus);
-  const cactusPot = cyl(0.06, 0.05, 0.08, clay(0xd9a07a, 0.9), 16); cactusPot.position.set(-2.4, 0.64, 1.6); g.add(cactusPot);
-  for (let i = 0; i < 2; i++) { const lean = rb(0.5 - i * 0.1, 0.4 - i * 0.06, 0.03, clay(0xfbfaf6, 0.9), 0.004); lean.position.set(-2.55 + i * 0.05, 0.22, 2.05 + i * 0.06); lean.rotation.y = Math.PI / 2; lean.rotation.z = 0.0; lean.rotation.x = 0; lean.rotation.set(0, Math.PI / 2 - 0.1, 0); g.add(lean); const leanPic = rb(0.38 - i * 0.1, 0.28 - i * 0.06, 0.032, clay(i ? 0x9fb8c9 : 0xe8a86a, 0.9), 0.003); leanPic.position.copy(lean.position); leanPic.rotation.copy(lean.rotation); leanPic.position.x += 0.0; g.add(leanPic); }
+  const side = rb(1.2, 0.6, 0.4, clay(0xe6d3b8, 0.9), 0.03); side.position.set(-2.4, 0.3, 1.95); side.rotation.y = Math.PI / 2; g.add(side);   // past the door
+  for (const z of [1.7, 2.2]) { const dr = rb(0.4, 0.4, 0.01, clay(0xd9c3a0, 0.9), 0.005); dr.position.set(-2.19, 0.3, z); dr.rotation.y = Math.PI / 2; g.add(dr); const kn = sphere(0.015, brass, 8); kn.position.set(-2.18, 0.3, z); g.add(kn); }
+  g.add(contactPool(0.3, 0.7, 0.3)).position.set(-2.4, 0.004, 1.95);
+  const oldCam = rb(0.16, 0.1, 0.07, clay(0x7a6a58, 0.6), 0.012); oldCam.position.set(-2.4, 0.65, 1.75); oldCam.rotation.y = Math.PI / 2 + 0.3; g.add(oldCam);
+  const oldLens = cyl(0.03, 0.03, 0.04, ink, 16); oldLens.rotation.z = Math.PI / 2; oldLens.position.set(-2.35, 0.65, 1.73); g.add(oldLens);
+  const stack = rb(0.3, 0.06, 0.4, clay(0xfbfaf6, 0.9), 0.005); stack.position.set(-2.4, 0.63, 2.15); g.add(stack);
+  const cactus = capsule(0.04, 0.12, clay(0x5f9c4a, 0.9)); cactus.position.set(-2.4, 0.76, 2.42); g.add(cactus);
+  const cactusPot = cyl(0.06, 0.05, 0.08, clay(0xd9a07a, 0.9), 16); cactusPot.position.set(-2.4, 0.64, 2.42); g.add(cactusPot);
+  for (let i = 0; i < 2; i++) {   // two prints leaning on the back wall in the corner, waiting to be hung
+    const lean = rb(0.5 - i * 0.1, 0.4 - i * 0.06, 0.03, clay(0xfbfaf6, 0.9), 0.004); lean.position.set(-2.45 + i * 0.08, 0.2 - i * 0.03, -1.05 + i * 0.06); lean.rotation.x = -0.12; g.add(lean);
+    const leanPic = rb(0.38 - i * 0.1, 0.28 - i * 0.06, 0.032, clay(i ? 0x9fb8c9 : 0xe8a86a, 0.9), 0.003); leanPic.position.copy(lean.position); leanPic.rotation.copy(lean.rotation); leanPic.position.z += 0.002; g.add(leanPic);
+  }
 
   // ---- the rug
   const rug = cyl(1.25, 1.25, 0.03, clay(0xf1e1cc, 1), 56); rug.position.set(TABLE.x, 0.015, TABLE.z + 0.2); rug.castShadow = false; g.add(rug);
