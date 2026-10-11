@@ -1,6 +1,6 @@
 # Portfolio concept v3: the dollhouse
 
-Status: agreed direction (after kriss.ai), spine built. The study, the design studio and the traveller's room are built and playable; the other three rooms are grey boxes.
+Status: agreed direction (after kriss.ai). All six rooms are built and playable.
 
 ## Thesis
 
@@ -29,8 +29,8 @@ Rooms follow content, not a fixed grid. Six rooms on three staggered floors:
 | Floor | Left | Right |
 | --- | --- | --- |
 | top | **The study** (desk, the figure coding) | **Design studio** (Foyr: furnish the room) |
-| middle | **Under renovation** (Zermit, grey box for now) | **The traveller's room** (TripVault: map with pins, souvenirs, suitcase) |
-| ground | **Living room** (photography, grey box) | **Reading corner** (about, grey box) |
+| middle | **Under renovation** (Zermit: studs, drywall, paint, ladder) | **The traveller's room** (TripVault: map with pins, souvenirs, suitcase) |
+| ground | **Living room** (photography: prints, lens, tripod) | **Reading corner** (about: books, armchair, the toolkit table) |
 
 Contact is a flat section after the house, not a room.
 
@@ -41,11 +41,7 @@ Contact is a flat section after the house, not a room.
 - **Play mode**: the room takes the pointer. Studio: drag, turn and swap furniture (picture picker), orbit the camera, flip to plan. Traveller's room: pack souvenirs into the suitcase. Escape, "Back to the house" or scrolling on leaves.
 - The glance test still holds: every room says what it is with nothing to read. Product names live in the cards, never on walls.
 
-## Remaining rooms
-
-- **Under renovation**: stud wall, ladder, paint cans, drop cloth, sawhorse, a rolled plan. The figure in a hard hat. Play: snap drywall onto the studs, unroll the plan.
-- **Living room**: wildlife prints with white borders over a sofa, a spotlight per print, camera on a tripod. Play: click a print to zoom. Needs photographs.
-- **Reading corner**: armchair under a lamp, the toolkit on a low table (a 3D cube, a spec sheet, a chip, a book). Hover for labels.
+Each room shows two walls (the back and the outer side); the inner side opens onto the stair core. Rooms push forward by different depths, with terraces, pillars and a bullnose roof where that leaves them exposed, and a closed room on the middle floor at the back right. No figure.
 
 ## Content needed from Prakhar
 

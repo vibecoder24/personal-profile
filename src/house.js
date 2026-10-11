@@ -28,8 +28,8 @@ export const DOOR = { z: 0.55, w: 0.95, h: 2.1 };
 export const SLOTS = {
   gallery: { floor: 0, side: -1, dz: 0.2 },
   about:   { floor: 0, side: 1, dz: 1.5, curved: true, bull: true },
-  zermit:  { floor: 1, side: -1, dz: 1.7 },
-  travel:  { floor: 1, side: 1, dz: -0.1 },
+  zermit:  { floor: 1, side: -1, dz: 1.9 },
+  travel:  { floor: 1, side: 1, dz: -0.4 },
   desk:    { floor: 2, side: -1, dz: -0.3 },
   foyr:    { floor: 2, side: 1, dz: 0.5, curved: true },
 };
@@ -37,6 +37,7 @@ export const FLOORS = 3;
 const GAP = 1.5;               // the stairwell between the two halves
 const ZB = -4.4;               // the back plane of the whole house (world z)
 const LIP = 0.15;              // how far a plate runs past the walls it carries
+const ANNEX = { floor: 1, side: 1, w: 1.7, toZ: 0.1 };   // a closed room on the middle floor, behind and beside the traveller's room
 
 // One mood per room: the shell tints and the accent. The page colours are fixed now
 // (one gradient backdrop for the whole site).
@@ -56,11 +57,11 @@ export const OPENINGS = {
 
 const registry = {
   desk: () => Promise.resolve(study),
-  gallery: () => import('./greybox.js'),
+  gallery: () => import('./gallery.js'),
   foyr: () => import('./foyr.js'),
-  zermit: () => import('./greybox.js'),
+  zermit: () => import('./zermit.js'),
   travel: () => import('./travel.js'),
-  about: () => import('./greybox.js'),
+  about: () => import('./about.js'),
 };
 
 /** World position of a room's local origin. */
@@ -104,7 +105,7 @@ export class House {
   }
 
   // ------------------------------------------------------------ the shell
-  /** One room's shell: floor, back wall (with any window), both side walls in the room's colour, a door. */
+  /** One room's shell: floor, back wall (with any window), the outer side wall in the room's colour, a door. */
   buildShell(r) {
     const g = new THREE.Group();
     g.position.copy(r.origin);
@@ -138,12 +139,7 @@ export class House {
       backPiece(x0, x1, 0, y0); backPiece(x0, x1, y1, WALL_H);
     }
 
-    // the inner side wall: this room's half of the wall it shares with its neighbour
-    const inner = rb(WALL_T / 2, WALL_H, depth + WALL_T, wallMat, 0.02);
-    inner.position.set(-s * (W / 2 + WALL_T / 4), WALL_H / 2, (BACK_Z - WALL_T + FRONT_Z) / 2);
-    inner.castShadow = inner.receiveShadow = false;
-    g.add(inner);
-
+    // two walls only: the back and the outer side. The inner side is open to the stair core.
     // the outer side wall with the door; on the floor's sticking-out side it turns the front corner
     const straight = curved ? depth + WALL_T - CORNER_R : depth + WALL_T;
     const side = rb(WALL_T, WALL_H, straight, wallMat, 0.02);
@@ -182,7 +178,6 @@ export class House {
       g.add(m);
     };
     strip(W, 0, BACK_Z + 0.275, 0);
-    strip(depth, -s * (W / 2 - 0.275), (BACK_Z + FRONT_Z) / 2, s * Math.PI / 2);
     strip(straight - WALL_T, s * (W / 2 - 0.275), BACK_Z + (straight - WALL_T) / 2, -s * Math.PI / 2);
     return g;
   }
@@ -250,6 +245,23 @@ export class House {
         win.castShadow = win.receiveShadow = false; g.add(win);
         const sill = rb(0.14, 0.08, 0.95, slabMat, 0.03); sill.position.set(win.position.x, f * H + 1.36, win.position.z); sill.castShadow = false; g.add(sill);
       }
+    }
+
+    // the closed room on the middle floor: a solid box beside the back of its neighbour, its own plates, a window each way
+    {
+      const a = ANNEX, x0 = a.side * (GAP / 2 + OUTER - LIP), x1 = x0 + a.side * a.w, d = a.toZ - ZB;
+      const box = rb(a.w, WALL_H, d, wingMat, 0.03);
+      box.position.set((x0 + x1) / 2, a.floor * H + WALL_H / 2, ZB + d / 2); box.castShadow = true; box.receiveShadow = false;
+      g.add(box);
+      for (const [lvl, t] of [[a.floor, SLAB], [a.floor + 1, SLAB]]) {
+        const pl = new THREE.Mesh(plate(a.w + LIP, d + LIP, t, a.side > 0 ? [0.04, 0.3, 0.3, 0.04] : [0.3, 0.04, 0.04, 0.3], 0.07), slabMat);
+        pl.position.set((x0 + x1) / 2 + a.side * LIP / 2, lvl * H - 0.02, ZB - LIP / 2 + (d + LIP) / 2 + 0.0);
+        addPlate(pl, a.side, lvl);
+      }
+      const front = rb(0.8, 1.0, 0.06, glass, 0.02); front.position.set((x0 + x1) / 2, a.floor * H + 1.9, a.toZ + 0.01); front.castShadow = front.receiveShadow = false; g.add(front);
+      const fSill = rb(0.95, 0.08, 0.14, slabMat, 0.03); fSill.position.set(front.position.x, a.floor * H + 1.36, a.toZ); fSill.castShadow = false; g.add(fSill);
+      const end = rb(0.06, 1.0, 0.8, glass, 0.02); end.position.set(x1 + a.side * 0.01, a.floor * H + 1.9, ZB + d * 0.55); end.castShadow = end.receiveShadow = false; g.add(end);
+      const eSill = rb(0.14, 0.08, 0.95, slabMat, 0.03); eSill.position.set(end.position.x, a.floor * H + 1.36, end.position.z); eSill.castShadow = false; g.add(eSill);
     }
 
     // the stair core between the halves: a floor, a landing at the back of each upper floor, a flight up to it

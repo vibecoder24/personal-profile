@@ -49,8 +49,9 @@ export const rooms = [
     panel: {
       title: 'Under renovation',
       body: 'Rooms don’t build themselves. Every renovation starts with a permit, and Zermit is the agent that reads the rules and files it.',
-      bullets: ['Co-founder, RealtyAI', 'Permits for homes in the US', '[Room under construction]'],
+      bullets: ['Co-founder, RealtyAI', 'Permits for homes in the US', 'Step inside to hang the drywall'],
     },
+    playCaption: 'Drag a sheet of drywall onto the studs. Click the rolled plan to see what is being built. Scroll on when done.',
   },
   {
     id: 'travel', label: 'The traveller’s room',
@@ -66,8 +67,9 @@ export const rooms = [
     panel: {
       title: 'Living room',
       body: 'Wildlife photography when I’m not shipping. The prints on the wall are mine.',
-      bullets: ['[Places and species to come]', '[Instagram link]', '[Room under construction]'],
+      bullets: ['[Places and species to come]', '[Instagram link]', 'Step inside to see the prints'],
     },
+    playCaption: 'Pick a print to get closer. [The prints are stand-ins until the photographs arrive.] Scroll on when done.',
   },
   {
     id: 'about', label: 'Reading corner',
@@ -77,6 +79,7 @@ export const rooms = [
       bullets: ['Cypress Semiconductor, then ISB', 'Eight years building Foyr', 'Now RealtyAI and Build10x'],
       link: { label: 'LinkedIn', href: 'https://www.linkedin.com/in/goyal-prakhar/' },
     },
+    playCaption: 'Hover the things on the table. Scroll on when done.',
   },
 ];
 

@@ -114,7 +114,7 @@ function buildKeys() {
   portrait = innerWidth < innerHeight;
   const d = portrait ? 1.35 : 1;
   // lower and closer than a plan view: the rooms keep their depth and the house fills the frame
-  const OVER = kf([C0.x + 11 * d, C0.y + 7.6 * d, C0.z + 29.5 * d], [C0.x + 0.8, C0.y - 0.7, C0.z]);
+  const OVER = kf([C0.x + 7.5 * d, C0.y + 7.6 * d, C0.z + 30 * d], [C0.x + 0.5, C0.y - 0.7, C0.z]);
   const lift = (k, dy) => kf([k.pos.x, k.pos.y + dy, k.pos.z], [k.look.x, k.look.y + dy, k.look.z]);
   K[0] = lift(OVER, 13);   // the roof peeks in at the bottom
   K[1] = lift(OVER, 7.5);
