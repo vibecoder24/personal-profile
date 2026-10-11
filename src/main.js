@@ -196,7 +196,7 @@ function buildKeys() {
   const look0 = [C0.x + 0.5, TOP + 2.2, C0.z];
   const dir0 = new THREE.Vector3(7.5 * d, 1.2, 31 * d);
   K[0] = kf([look0[0] + dir0.x, look0[1] + dir0.y, look0[2] + dir0.z], look0);
-  K[1] = kf([look0[0] + dir0.x * 0.78, look0[1] + dir0.y * 0.78, look0[2] + dir0.z * 0.78], look0);
+  K[1] = kf([look0[0] + dir0.x * 0.64, look0[1] + dir0.y * 0.64, look0[2] + dir0.z * 0.64], look0);
   K[2] = OVER;
   for (let i = 0; i < N; i++) {
     house.centre(i, _c);
