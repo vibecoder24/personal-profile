@@ -19,14 +19,13 @@ export const profile = {
 export const hero = {
   title: 'Hi, I’m Prakhar.',
   line1: 'I build spaces. Tools for designing rooms, filing permits, planning trips.',
-  line2: 'This is my house. Every room is something I’ve made. Let me show you around.',
+  line2: 'This is my house.',
   cta: 'Look around',
   // the beat after the landing: the scroll stops here and the story is told before the house
   story: {
-    title: 'How I got here',
     lines: [
-      'Engineer first, then product. Eight years co-founding and running product at Foyr, a browser tool that turns a floor plan into a rendered room.',
-      'Now Build10x: an agent that files building permits, a planner for group trips, and whatever comes next. The house below is the long version.',
+      'Every room is something I’ve made. Engineer first, then product: eight years co-founding Foyr, a browser tool that turns a floor plan into a rendered room.',
+      'Now Build10x: an agent that files building permits, a planner for group trips, and whatever comes next. Let me show you around.',
     ],
   },
 };

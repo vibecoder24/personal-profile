@@ -8,7 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { rooms, hero, shipped, toolkit, story, contact, profile } from './content.js';
 import { easeInOutCubic } from './util.js';
 import { C } from './room.js';
-import { House, H, WALL_H, FLOORS } from './house.js';
+import { House, H, WALL_H, FLOORS, SLAB } from './house.js';
 import { snap } from './audio.js';
 import { damp, clamp } from './util.js';
 
@@ -29,13 +29,13 @@ const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.5;
-scene.fog = new THREE.Fog(0xe3ccc5, 30, 70);
+scene.fog = new THREE.Fog(0xcadff0, 34, 80);
 
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 120);
 
 // ----------------------------------------------------------------- lights
 // a low warm key from the front-left, a pink sky bounce, a cool fill from the right
-const hemi = new THREE.HemisphereLight(0xfff0e4, 0xd8a89c, 0.6);
+const hemi = new THREE.HemisphereLight(0xeaf2ff, 0xd8b8ae, 0.6);
 scene.add(hemi);
 const key = new THREE.DirectionalLight(0xffe2c2, 2.4);
 key.position.set(-13, 17, 21);
@@ -60,16 +60,17 @@ const N = rooms.length;
 // clouds: soft clusters drifting behind and beside the house
 const clouds = [];
 {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xfff6f2, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.12 });
+  // white, lit like clay, outside the fog so they stay white against the blue
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: 0.2, fog: false });
   let seed = 11; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
   // big and high, behind the roof line, drifting left to right at a walking pace
   for (let i = 0; i < 12; i++) {
     const g = new THREE.Group();
-    const s = 1.3 + rnd() * 1.2;
+    const s = 1.05 + rnd() * 0.95;
     for (const [dx, dy, r] of [[0, 0, 1.1], [-1.1, 0.25, 0.8], [1.2, 0.15, 0.9], [0.3, -0.5, 0.75], [-0.4, 0.55, 0.65], [2.1, -0.1, 0.7]]) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(r * s, 18, 14), mat); m.position.set(dx * s, dy * s, 0); m.castShadow = false; g.add(m);
     }
-    g.position.set((rnd() - 0.5) * 80, 12 + rnd() * 12, -30 - rnd() * 24);
+    g.position.set((rnd() - 0.5) * 80, 12 + rnd() * 12, -24 - rnd() * 20);
     g.userData.speed = 0.35 + rnd() * 0.4;
     g.userData.bob = rnd() * 6.28;
     scene.add(g); clouds.push(g);
@@ -80,7 +81,6 @@ const clouds = [];
 document.getElementById('hero-title').textContent = hero.title;
 document.getElementById('hero-line').textContent = hero.line1;
 document.getElementById('hero-line2').textContent = hero.line2;
-document.getElementById('story-beat-title').textContent = hero.story.title;
 document.getElementById('story-beat-1').textContent = hero.story.lines[0];
 document.getElementById('story-beat-2').textContent = hero.story.lines[1];
 document.getElementById('hero-cta').textContent = hero.cta;
@@ -136,8 +136,10 @@ function buildKeys() {
   // lower and closer than a plan view: the rooms keep their depth and the house fills the frame
   const OVER = kf([C0.x + 7.5 * d, C0.y + 7.6 * d, C0.z + 30 * d], [C0.x + 0.5, C0.y - 0.7, C0.z]);
   const lift = (k, dy) => kf([k.pos.x, k.pos.y + dy, k.pos.z], [k.look.x, k.look.y + dy, k.look.z]);
-  K[0] = lift(OVER, 13);   // the roof peeks in at the bottom
-  K[1] = lift(OVER, 7.5);
+  // the landing: the camera sits level with the top floor so its rooms show at the bottom of the frame, not the roof
+  const TOP = FLOORS * H - SLAB;
+  K[0] = kf([C0.x + 7.5 * d, TOP - 2.2, C0.z + 31 * d], [C0.x + 0.5, TOP + 3.6, C0.z]);
+  K[1] = kf([C0.x + 7.5 * d, TOP - 0.2, C0.z + 31 * d], [C0.x + 0.5, TOP - 2.4, C0.z]);   // the description: two floors in view
   K[2] = OVER;
   for (let i = 0; i < N; i++) {
     house.centre(i, _c);
@@ -153,7 +155,7 @@ function buildKeys() {
 buildKeys();
 
 // ----------------------------------------------------------------- ui pieces
-const heroEl = document.getElementById('hero'), hero2El = document.getElementById('hero2');
+const heroEl = document.getElementById('hero'), hero2El = document.getElementById('hero2'), storyBeatEl = hero2El.querySelector('.story-beat');
 const hintEl = document.getElementById('hint');
 const hotspotsEl = document.getElementById('hotspots');
 const hotspots = rooms.map((r, i) => {
@@ -354,7 +356,10 @@ function frame() {
     camLook.lerpVectors(A.look, B.look, k);
     camPos.x += pointer.x * 0.35; camPos.y -= pointer.y * 0.2;
     // the scene is never quite still: a slow sway, like a hand-held long lens
-    camPos.x += Math.sin(t * 0.21) * 0.22; camPos.y += Math.sin(t * 0.17 + 1) * 0.1; camLook.x += Math.sin(t * 0.21) * 0.06;
+    // the house turns slowly under the camera: the position circles the look point a few degrees either way, and bobs
+    _p.subVectors(camPos, camLook);
+    const ang = Math.sin(t * 0.14) * 0.085, ca = Math.cos(ang), sa = Math.sin(ang);
+    camPos.set(camLook.x + _p.x * ca + _p.z * sa, camPos.y + Math.sin(t * 0.19 + 1) * 0.12, camLook.z - _p.x * sa + _p.z * ca);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
   }
@@ -369,7 +374,7 @@ function frame() {
 
   // the HTML layer follows the beat
   heroEl.style.opacity = (1 - smoothstep(0.1, 0.7, s)).toFixed(3);
-  hero2El.style.opacity = (smoothstep(0.55, 0.95, s) * (1 - smoothstep(1.15, 1.6, s))).toFixed(3);
+  storyBeatEl.style.opacity = (smoothstep(0.55, 0.95, s) * (1 - smoothstep(1.15, 1.6, s))).toFixed(3);
   hero2El.style.pointerEvents = s > 0.6 && s < 1.5 ? 'auto' : 'none';
   // past the scroller the flat sections take over: everything fixed goes away
   const past = dbg.debugProgress == null && scrollY / vh() > OUTRO + 0.4;
