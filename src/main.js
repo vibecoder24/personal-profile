@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { rooms, hero, shipped, toolkit, story, contact, profile } from './content.js';
 import { C } from './room.js';
-import { Person } from './person.js';
 import { House, H, WALL_H, FLOORS } from './house.js';
 import { snap } from './audio.js';
 import { damp, clamp } from './util.js';
@@ -34,28 +33,28 @@ scene.fog = new THREE.Fog(0xe3ccc5, 30, 70);
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 120);
 
 // ----------------------------------------------------------------- lights
-const hemi = new THREE.HemisphereLight(0xfff3ea, 0xd9b8ae, 0.7);
+// a low warm key from the front-left, a pink sky bounce, a cool fill from the right
+const hemi = new THREE.HemisphereLight(0xfff0e4, 0xd8a89c, 0.6);
 scene.add(hemi);
-const key = new THREE.DirectionalLight(0xfff2df, 2.1);
-key.position.set(-9, 24, 16);
+const key = new THREE.DirectionalLight(0xffe2c2, 2.4);
+key.position.set(-13, 17, 21);
 key.target.position.set(0, 5, 0);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.left = key.shadow.camera.bottom = -13;
-key.shadow.camera.right = key.shadow.camera.top = 13;
-key.shadow.camera.near = 4; key.shadow.camera.far = 60;
+key.shadow.camera.left = key.shadow.camera.bottom = -14;
+key.shadow.camera.right = key.shadow.camera.top = 14;
+key.shadow.camera.near = 4; key.shadow.camera.far = 70;
 key.shadow.radius = 4;
 key.shadow.blurSamples = 16;
 key.shadow.bias = -0.0012;
 scene.add(key, key.target);
-const fill = new THREE.DirectionalLight(0xdfe9ff, 0.45);
-fill.position.set(12, 8, 10);
+const fill = new THREE.DirectionalLight(0xd6e4ff, 0.4);
+fill.position.set(14, 6, 8);
 scene.add(fill, fill.target);
 
 // ----------------------------------------------------------------- world
 const house = new House(scene);
 const N = rooms.length;
-const persons = rooms.map(() => { const p = new Person(); scene.add(p.group); return p; });
 
 // clouds: soft clusters drifting behind and beside the house
 const clouds = [];
@@ -114,16 +113,17 @@ let portrait = false;
 function buildKeys() {
   portrait = innerWidth < innerHeight;
   const d = portrait ? 1.35 : 1;
-  const OVER = kf([C0.x + 9 * d, C0.y + 9.5 * d, C0.z + 27 * d], [C0.x, C0.y - 0.6, C0.z]);
+  // lower and closer than a plan view: the rooms keep their depth and the house fills the frame
+  const OVER = kf([C0.x + 11 * d, C0.y + 7.6 * d, C0.z + 29.5 * d], [C0.x + 0.8, C0.y - 0.7, C0.z]);
   const lift = (k, dy) => kf([k.pos.x, k.pos.y + dy, k.pos.z], [k.look.x, k.look.y + dy, k.look.z]);
-  K[0] = lift(OVER, 12.5);   // the roof peeks in at the bottom
-  K[1] = lift(OVER, 7);
+  K[0] = lift(OVER, 13);   // the roof peeks in at the bottom
+  K[1] = lift(OVER, 7.5);
   K[2] = OVER;
   for (let i = 0; i < N; i++) {
     house.centre(i, _c);
     K[ROOM0 + i] = portrait
-      ? kf([_c.x + 1.8, _c.y + 3.4, _c.z + 12.5], [_c.x, _c.y + 0.1, _c.z - 0.4])
-      : kf([_c.x + 3.2, _c.y + 2.4, _c.z + 8.6], [_c.x - 1.3, _c.y - 0.25, _c.z - 0.4]);
+      ? kf([_c.x + 1.8, _c.y + 3.0, _c.z + 12.5], [_c.x, _c.y + 0.1, _c.z - 0.4])
+      : kf([_c.x + 3.0, _c.y + 1.9, _c.z + 8.2], [_c.x - 1.2, _c.y - 0.15, _c.z - 0.4]);
   }
   K[OUTRO] = OVER;
   camera.fov = portrait ? 42 : 30;
@@ -272,8 +272,6 @@ let booted = false, s = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 const _p = new THREE.Vector3(), _v = new THREE.Vector3();
 const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const looks = rooms.map(() => ({ x: 0, y: 0 }));
-let nextGlance = 6, glanceUntil = 0;
 
 function frame() {
   timer.update();
@@ -288,19 +286,6 @@ function frame() {
   s = dbg.debugProgress != null ? raw : damp(s, clamp(raw, 0, BEATS - 1), 8, dt);
   const i = clamp(Math.floor(s), 0, BEATS - 2), frac = clamp(s - i, 0, 1);
 
-  // the figures, one per room, each doing that room's thing
-  if (t > nextGlance) { glanceUntil = t + 1.6; nextGlance = t + 7 + Math.random() * 6; }
-  for (let r = 0; r < N; r++) {
-    const fig = house.figure(r), p = persons[r], lk = looks[r];
-    p.group.position.set(fig.x, fig.y ?? 0, fig.z);
-    p.group.rotation.y = fig.ry;
-    const near = Math.abs(s - (ROOM0 + r)) < 0.6 || playRoom === r;
-    const glancing = near && t < glanceUntil && fig.type > 0.5;
-    const lookScale = near ? 0.5 - 0.3 * fig.stand : 0;
-    lk.x = damp(lk.x, glancing ? -1.1 : pointer.x * lookScale, 4, dt);
-    lk.y = damp(lk.y, glancing ? -0.2 : pointer.y * lookScale * 0.8, 4, dt);
-    p.pose({ stand: fig.stand, walk: 0, stride: 0, rest: 0, type: fig.type * (glancing ? 0.2 : 1), lounge: fig.lounge ?? 0, phase: t + r * 2.3, lookX: lk.x, lookY: lk.y, breathe: t + r });
-  }
   house.update(t, pointer);
   for (const c of clouds) { c.position.x += c.userData.speed * dt; if (c.position.x > 28) c.position.x = -28; }
 
@@ -376,7 +361,7 @@ house.buildAll((f) => { pct.textContent = `${Math.round(f * 100)}%`; }).then(() 
 requestAnimationFrame(frame);
 
 window.__portfolio = {
-  scene, camera, house, persons, C, renderer, key, K,
+  scene, camera, house, C, renderer, key, K,
   debugCam: null,
   debugProgress: null,
   goto: gotoBeat,

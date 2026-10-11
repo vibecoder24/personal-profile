@@ -8,7 +8,7 @@
 
 import * as THREE from 'three';
 import * as study from './room.js';
-import { clay, rb, sphere } from './room.js';
+import { clay, rb, sphere, cyl } from './room.js';
 import { rooms } from './content.js';
 import { clamp, lerp } from './util.js';
 
@@ -16,33 +16,37 @@ export const W = 6;            // room width along x, centred on 0
 export const BACK_Z = -1.25;   // face of the back wall
 export const FRONT_Z = 2.6;    // front edge of the floor, where the missing wall would be
 export const WALL_H = 3.4;     // floor to ceiling
-export const SLAB = 0.3;       // floor slab thickness
+export const SLAB = 0.45;      // floor slab thickness: chunky, like a dollhouse
 export const H = WALL_H + SLAB; // one storey
-export const WALL_T = 0.16;
+export const WALL_T = 0.28;
+const CORNER_R = 0.9;          // the curved front corner some rooms get
 export const DOOR = { z: 0.55, w: 0.95, h: 2.1 };
 
-// Where each room sits: floor (0 = ground), side (-1 left, 1 right). Floors are
-// shifted a little in x and z so the stack staggers.
+// Where each room sits: floor (0 = ground), side (-1 left, 1 right), and how far it pushes
+// forward (dz, world). Rooms on one side stack with their own plates, so a room that pushes
+// out gets a terrace on its roof (or a bullnose roof) and pillars under its front.
 export const SLOTS = {
-  gallery: { floor: 0, side: -1 },
-  about:   { floor: 0, side: 1 },
-  zermit:  { floor: 1, side: -1 },
-  travel:  { floor: 1, side: 1 },
-  desk:    { floor: 2, side: -1 },
-  foyr:    { floor: 2, side: 1 },
+  gallery: { floor: 0, side: -1, dz: 0.2 },
+  about:   { floor: 0, side: 1, dz: 1.5, curved: true, bull: true },
+  zermit:  { floor: 1, side: -1, dz: 1.7 },
+  travel:  { floor: 1, side: 1, dz: -0.1 },
+  desk:    { floor: 2, side: -1, dz: -0.3 },
+  foyr:    { floor: 2, side: 1, dz: 0.5, curved: true },
 };
-const FLOOR_SHIFT = [{ x: 0.0, z: 0.5 }, { x: -0.9, z: 0.0 }, { x: 0.7, z: -0.4 }];
 export const FLOORS = 3;
+const GAP = 1.5;               // the stairwell between the two halves
+const ZB = -4.4;               // the back plane of the whole house (world z)
+const LIP = 0.15;              // how far a plate runs past the walls it carries
 
 // One mood per room: the shell tints and the accent. The page colours are fixed now
 // (one gradient backdrop for the whole site).
 export const moods = {
-  desk:    { floor: 0xe8dbc4, wall: 0xf1e7d5, accent: 0xf29a4a },
-  gallery: { floor: 0x9a8574, wall: 0xb9a594, accent: 0xf2b45a },
-  foyr:    { floor: 0xe6dac6, wall: 0xd6e2dc, accent: 0x3f7ee8 },
-  zermit:  { floor: 0xd6ccbd, wall: 0xe2dbce, accent: 0xf5c400 },
-  travel:  { floor: 0xe9dabb, wall: 0xf5ecd9, accent: 0x3aa7c9 },
-  about:   { floor: 0xb08a6a, wall: 0xd9c3a8, accent: 0xf2a54a },
+  desk:    { floor: 0xe8d3b6, wall: 0xf4d8bd, accent: 0xf29a4a },   // peach
+  gallery: { floor: 0xb79a85, wall: 0xe3b9c1, accent: 0xf2b45a },   // dusty rose
+  foyr:    { floor: 0xe6dac6, wall: 0xb9d6c4, accent: 0x3f7ee8 },   // sage
+  zermit:  { floor: 0xd6ccbd, wall: 0xeed9ad, accent: 0xf5c400 },   // sand
+  travel:  { floor: 0xe9dabb, wall: 0xb6d4e3, accent: 0x3aa7c9 },   // sea
+  about:   { floor: 0xb08a6a, wall: 0x9cbfaa, accent: 0xf2a54a },   // green
 };
 
 // Window openings in the back wall, by room id (room-local x, y of the centre, width, height).
@@ -62,9 +66,12 @@ const registry = {
 /** World position of a room's local origin. */
 export function slotOrigin(id) {
   const s = SLOTS[id];
-  const f = FLOOR_SHIFT[s.floor];
-  return new THREE.Vector3(f.x + s.side * (W / 2 + WALL_T / 2), s.floor * H, f.z);
+  return new THREE.Vector3(s.side * (W / 2 + WALL_T / 2 + GAP / 2), s.floor * H, s.dz);
 }
+/** World z of a room's open front edge. */
+const frontOf = (slot) => slot.dz + FRONT_Z;
+/** The plate x extent on one side: from the stairwell to just past the outer wall. */
+const OUTER = W + 1.5 * WALL_T + LIP;
 
 export class House {
   constructor(scene) {
@@ -97,7 +104,7 @@ export class House {
   }
 
   // ------------------------------------------------------------ the shell
-  /** One room's shell: floor, back wall (with any window), the side wall on its outer side, a door. */
+  /** One room's shell: floor, back wall (with any window), both side walls in the room's colour, a door. */
   buildShell(r) {
     const g = new THREE.Group();
     g.position.copy(r.origin);
@@ -105,6 +112,8 @@ export class House {
     const depth = FRONT_Z - BACK_Z;
     const wallMat = clay(r.mood.wall, 0.95); wallMat.map = plaster();
     const floorMat = clay(r.mood.floor, 0.9); floorMat.map = planks();
+    const s = r.slot.side;
+    const curved = !!r.slot.curved;
 
     const floor = rb(W, 0.04, depth, floorMat, 0.01);
     floor.position.set(0, -0.02, (BACK_Z + FRONT_Z) / 2);
@@ -129,65 +138,165 @@ export class House {
       backPiece(x0, x1, 0, y0); backPiece(x0, x1, y1, WALL_H);
     }
 
-    // the outer side wall (the shared wall in the middle is built once by buildFrame) with the door
-    const s = r.slot.side;
-    const side = rb(WALL_T, WALL_H, depth + WALL_T, wallMat, 0.02);
-    side.position.set(s * (W / 2 + WALL_T / 2), WALL_H / 2, (BACK_Z - WALL_T + FRONT_Z) / 2);
+    // the inner side wall: this room's half of the wall it shares with its neighbour
+    const inner = rb(WALL_T / 2, WALL_H, depth + WALL_T, wallMat, 0.02);
+    inner.position.set(-s * (W / 2 + WALL_T / 4), WALL_H / 2, (BACK_Z - WALL_T + FRONT_Z) / 2);
+    inner.castShadow = inner.receiveShadow = false;
+    g.add(inner);
+
+    // the outer side wall with the door; on the floor's sticking-out side it turns the front corner
+    const straight = curved ? depth + WALL_T - CORNER_R : depth + WALL_T;
+    const side = rb(WALL_T, WALL_H, straight, wallMat, 0.02);
+    side.position.set(s * (W / 2 + WALL_T / 2), WALL_H / 2, BACK_Z - WALL_T + straight / 2);
     side.castShadow = side.receiveShadow = false;
     side.userData.side = s;
     g.add(side);
-    const sk = rb(0.03, 0.11, depth, skirtMat, 0.008); sk.position.set(s * (W / 2 - 0.015), 0.055, (BACK_Z + FRONT_Z) / 2); sk.castShadow = sk.receiveShadow = false; g.add(sk);
+    if (curved) {
+      const R = CORNER_R + WALL_T / 2;
+      const arcMat = new THREE.MeshStandardMaterial({ color: r.mood.wall, roughness: 0.95, map: plaster(), side: THREE.DoubleSide });
+      const centre = new THREE.Vector3(s * (W / 2 + WALL_T / 2 - CORNER_R), WALL_H / 2, FRONT_Z - CORNER_R);
+      for (const rad of [R, CORNER_R - WALL_T / 2]) {   // the outer and inner faces of the curved wall
+        const arc = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, WALL_H, 24, 1, true, s > 0 ? 0 : -Math.PI / 2, Math.PI / 2), arcMat);
+        arc.position.copy(centre); arc.userData.side = s; arc.receiveShadow = false;
+        g.add(arc);
+      }
+      const cap = new THREE.Mesh(new THREE.RingGeometry(CORNER_R - WALL_T / 2, R, 24, 1, s > 0 ? -Math.PI / 2 : Math.PI, Math.PI / 2), clay(r.mood.wall, 0.95));
+      cap.rotation.x = -Math.PI / 2; cap.position.copy(centre); cap.position.y = WALL_H; cap.userData.side = s;
+      g.add(cap);
+      const end = rb(WALL_T, WALL_H, WALL_T, wallMat, 0.02);   // the cut end of the wall at the front
+      end.position.set(centre.x, WALL_H / 2, FRONT_Z - WALL_T / 2); end.userData.side = s; end.castShadow = end.receiveShadow = false;
+      g.add(end);
+    }
+    const sk = rb(0.03, 0.11, straight - WALL_T, skirtMat, 0.008); sk.position.set(s * (W / 2 - 0.015), 0.055, BACK_Z + (straight - WALL_T) / 2); sk.castShadow = sk.receiveShadow = false; g.add(sk);
     const frame = rb(0.08, DOOR.h + 0.1, DOOR.w + 0.12, clay(0xffffff, 0.9), 0.02);
     frame.position.set(s * (W / 2 - 0.02), (DOOR.h + 0.1) / 2, DOOR.z); frame.castShadow = frame.receiveShadow = false; g.add(frame);
     const leaf = rb(0.05, DOOR.h, DOOR.w, clay(new THREE.Color(r.mood.wall).lerp(new THREE.Color(r.mood.accent), 0.35).getHex(), 0.85), 0.02);
     leaf.position.set(s * (W / 2 - 0.06), DOOR.h / 2, DOOR.z); leaf.castShadow = leaf.receiveShadow = false; g.add(leaf);
     const knob = sphere(0.035, clay(0xf2d38a, 0.5), 12); knob.position.set(s * (W / 2 - 0.11), 1.0, DOOR.z + DOOR.w / 2 - 0.12); g.add(knob);
+
+    // the dark line where wall meets floor: a soft gradient strip along the three walls
+    const strip = (len, x, z, ry) => {   // laid flat, its dark edge turned (by ry) to face the wall
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.55), new THREE.MeshBasicMaterial({ map: edgeTexture(), transparent: true, opacity: 0.28, depthWrite: false, color: 0x4a3324 }));
+      m.rotation.order = 'YXZ'; m.rotation.y = ry; m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.006, z); m.renderOrder = 1;
+      g.add(m);
+    };
+    strip(W, 0, BACK_Z + 0.275, 0);
+    strip(depth, -s * (W / 2 - 0.275), (BACK_Z + FRONT_Z) / 2, s * Math.PI / 2);
+    strip(straight - WALL_T, s * (W / 2 - 0.275), BACK_Z + (straight - WALL_T) / 2, -s * Math.PI / 2);
     return g;
   }
 
-  /** The parts shared by a floor or the whole house: slabs, the middle wall, the roof, the pillars, the ground. */
+  /** The parts between and around the rooms: plates, wings, pillars, railings, the stair core, the roof, the ground. */
   buildFrame() {
     const g = new THREE.Group();
     this.group.add(g);
-    const slabMat = clay(0xf3ebdf, 0.95), midMat = clay(0xece3d4, 0.95); midMat.map = plaster();
-    const depth = FRONT_Z - BACK_Z;
-    for (let f = 0; f < FLOORS; f++) {
-      const sh = FLOOR_SHIFT[f];
-      const span = 2 * W + 3 * WALL_T;
-      // the slab this floor stands on, overhanging a touch at the front
-      const slab = rb(span + 0.3, SLAB, depth + WALL_T + 0.3, slabMat, 0.06);
-      slab.position.set(sh.x, f * H - SLAB / 2 - 0.02, sh.z + (BACK_Z - WALL_T + FRONT_Z) / 2 + 0.1);
-      slab.castShadow = false; slab.receiveShadow = false;
-      g.add(slab);
-      // the wall between the two rooms
-      const mid = rb(WALL_T, WALL_H, depth + WALL_T, midMat, 0.02);
-      mid.position.set(sh.x, f * H + WALL_H / 2, sh.z + (BACK_Z - WALL_T + FRONT_Z) / 2);
-      mid.castShadow = mid.receiveShadow = false;
-      g.add(mid);
-      // pillars under an overhang, where the floor below is shifted the other way
-      if (f > 0) {
-        const below = FLOOR_SHIFT[f - 1];
-        for (const s of [-1, 1]) {
-          const x = sh.x + s * (W + WALL_T);
-          const supported = Math.abs(x - below.x) < W + WALL_T;
-          if (supported) continue;
-          const p = rb(0.22, H - SLAB, 0.22, slabMat, 0.04);
-          p.position.set(x, (f - 1) * H + (H - SLAB) / 2, sh.z + FRONT_Z - 0.2);
-          p.castShadow = false; p.receiveShadow = false;
-          g.add(p);
+    const slabMat = clay(0xf4ece2, 0.95);
+    const wingMat = clay(0xf0e4d8, 0.95); wingMat.map = plaster();
+    const glass = new THREE.MeshStandardMaterial({ color: 0x9fc3d8, roughness: 0.3, metalness: 0.1, emissive: 0x9fc3d8, emissiveIntensity: 0.15 });
+    const groundTop = -SLAB - 0.02;
+    const at = (f, side) => this.rooms.find((r) => r.slot.floor === f && r.slot.side === side);
+    this.plates = [];
+    const addPlate = (mesh, side, level) => { mesh.userData.plate = { side, level }; mesh.castShadow = false; mesh.receiveShadow = true; g.add(mesh); this.plates.push(mesh); };
+
+    for (const side of [-1, 1]) {
+      // one plate per level: the floor of the room above and the ceiling of the room below, running to whichever pushes further
+      for (let L = 0; L < FLOORS; L++) {
+        const below = L > 0 ? at(L - 1, side) : null, above = at(L, side);
+        const front = Math.max(below ? frontOf(below.slot) : -1e9, above ? frontOf(above.slot) : -1e9) + LIP;
+        const d = front - ZB;
+        const cx = side * (GAP / 2 + OUTER / 2), cz = ZB + d / 2;
+        if (below?.slot.bull) {
+          // a bullnose: the plate's front edge is a half-round, and it hangs lower than a flat plate
+          const t = 0.75;
+          const m = new THREE.Mesh(beam(OUTER, d, t), slabMat);
+          m.position.set(cx, L * H - 0.02, cz);
+          addPlate(m, side, L);
+        } else {
+          const rOut = 0.3, rIn = 0.04;
+          const radii = side > 0 ? [rIn, rOut, rOut, rIn] : [rOut, rIn, rIn, rOut];   // back-left, back-right, front-right, front-left
+          const m = new THREE.Mesh(plate(OUTER, d, SLAB, radii, 0.07), slabMat);
+          m.position.set(cx, L * H - 0.02, cz);
+          addPlate(m, side, L);
+        }
+        // a terrace where the room below pushes out past the one above: a railing along its edge
+        if (below && above && !below.slot.bull && frontOf(below.slot) - frontOf(above.slot) > 0.6) {
+          railing(g, { side, y: L * H - 0.02, x0: side * (GAP / 2 + 0.12), x1: side * (OUTER - 0.12), zBack: frontOf(above.slot) + 0.05, zFront: front - 0.1 }, slabMat);
+        }
+        // pillars under a room that pushes out past the one below, down to the first plate that carries them
+        if (above && below && frontOf(above.slot) - frontOf(below.slot) > 0.9) {
+          const z = frontOf(above.slot) - 0.3;
+          for (const x of [side * (GAP / 2 + 0.3), side * (OUTER - LIP - 0.25)]) {
+            let base = groundTop;
+            for (let b = L - 1; b >= 0; b--) { const rb_ = at(b, side); if (rb_ && frontOf(rb_.slot) + LIP > z + 0.1) { base = b * H - 0.02; break; } }
+            const top = L * H - 0.02 - SLAB, h = top - base;
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, h + 0.02, 20), slabMat);
+            p.position.set(x, base + h / 2, z);
+            p.castShadow = true; p.receiveShadow = false;
+            g.add(p);
+          }
         }
       }
+      // the closed back half of each room: a solid block behind its back wall, a window on its outer end
+      for (let f = 0; f < FLOORS; f++) {
+        const r = at(f, side); if (!r) continue;
+        const zFront = r.slot.dz + BACK_Z - WALL_T, d = zFront - ZB;
+        const wing = rb(OUTER - LIP, WALL_H, d, wingMat, 0.03);
+        wing.position.set(side * (GAP / 2 + (OUTER - LIP) / 2), f * H + WALL_H / 2, ZB + d / 2);
+        wing.castShadow = false; wing.receiveShadow = false;
+        g.add(wing);
+        const win = rb(0.06, 1.0, 0.8, glass, 0.02);
+        win.position.set(side * (GAP / 2 + OUTER - LIP + 0.01), f * H + 1.9, ZB + d / 2);
+        win.castShadow = win.receiveShadow = false; g.add(win);
+        const sill = rb(0.14, 0.08, 0.95, slabMat, 0.03); sill.position.set(win.position.x, f * H + 1.36, win.position.z); sill.castShadow = false; g.add(sill);
+      }
     }
-    // the roof: a thick rounded slab with a generous overhang
-    const top = FLOOR_SHIFT[FLOORS - 1];
-    const roof = rb(2 * W + 3 * WALL_T + 1.2, 0.5, depth + WALL_T + 1.0, slabMat, 0.2);
-    roof.position.set(top.x, FLOORS * H - SLAB + 0.25, top.z + (BACK_Z - WALL_T + FRONT_Z) / 2 + 0.1);
+
+    // the stair core between the halves: a floor, a landing at the back of each upper floor, a flight up to it
+    const stairFront = 2.6;
+    const core = new THREE.Mesh(plate(GAP + 0.02, stairFront + 0.2 - ZB, SLAB, [0.04, 0.04, 0.2, 0.2], 0.07), slabMat);
+    core.position.set(0, -0.02, ZB + (stairFront + 0.2 - ZB) / 2); core.castShadow = false; g.add(core);
+    const backWall = rb(GAP + 0.04, FLOORS * H - SLAB, 0.3, wingMat, 0.03);
+    backWall.position.set(0, (FLOORS * H - SLAB) / 2, ZB + 0.15); backWall.castShadow = backWall.receiveShadow = false; g.add(backWall);
+    const tallWin = rb(GAP - 0.5, FLOORS * H - SLAB - 1.2, 0.06, glass, 0.02); tallWin.position.set(0, (FLOORS * H - SLAB) / 2, ZB + 0.32); tallWin.castShadow = tallWin.receiveShadow = false; g.add(tallWin);
+    const landingD = 1.9, stepMat = clay(0xead9c9, 0.9);
+    for (let f = 1; f < FLOORS; f++) {
+      const landing = new THREE.Mesh(plate(GAP + 0.02, landingD, SLAB, [0.04, 0.04, 0.1, 0.1], 0.07), slabMat);
+      landing.position.set(0, f * H - 0.02, ZB + landingD / 2); landing.castShadow = false; g.add(landing);
+    }
+    for (let f = 0; f < FLOORS - 1; f++) {
+      const n = 13, rise = H / n, z0 = stairFront - 0.2, z1 = ZB + landingD, run = (z0 - z1) / n;
+      for (let i = 0; i < n; i++) {
+        const step = rb(GAP - 0.1, rise, run + 0.02, stepMat, 0.02);
+        step.position.set(0, f * H + (i + 0.5) * rise, z0 - (i + 0.5) * run);
+        step.castShadow = step.receiveShadow = true;
+        g.add(step);
+      }
+      const rail = rb(0.05, 0.05, Math.hypot(z0 - z1, H) , slabMat, 0.02);
+      rail.position.set(0, f * H + H / 2 + 0.95, (z0 + z1) / 2); rail.rotation.x = Math.atan2(H, z0 - z1); rail.castShadow = false; g.add(rail);
+      for (let i = 1; i < n; i += 3) {
+        const post = cyl(0.025, 0.025, 0.95, slabMat, 8);
+        post.position.set(0, f * H + i * rise + 0.475, z0 - i * run); post.castShadow = false; g.add(post);
+      }
+    }
+
+    // the roof: one thick rounded plate over everything, a generous overhang, a chimney
+    const topFront = Math.max(...this.rooms.filter((r) => r.slot.floor === FLOORS - 1).map((r) => frontOf(r.slot))) + 0.7;
+    const roofD = topFront - ZB + 0.6, roofW = 2 * OUTER + GAP + 1.2;
+    const roof = new THREE.Mesh(plate(roofW, roofD, 0.6, [0.6, 0.6, 0.9, 0.9], 0.14), slabMat);
+    roof.position.set(0, FLOORS * H - SLAB + 0.6, ZB - 0.6 + roofD / 2);
     roof.castShadow = false; roof.receiveShadow = false;
     roof.userData.roof = true;
     g.add(roof);
+    const chimney = rb(0.55, 0.9, 0.55, slabMat, 0.06);
+    chimney.position.set(OUTER - 1.2, FLOORS * H - SLAB + 0.6 + 0.4, ZB + 1.4);
+    chimney.castShadow = false; chimney.userData.roof = true;
+    g.add(chimney);
+    const flue = cyl(0.14, 0.14, 0.3, clay(0xd9c1b4, 0.8), 16); flue.position.set(chimney.position.x, chimney.position.y + 0.55, chimney.position.z); flue.userData.roof = true; g.add(flue);
     // the ground: a soft plinth the house stands on
-    const ground = rb(2 * W + 8, 0.4, depth + 6, clay(0xe9d9d2, 1), 0.2);
-    ground.position.set(0, -SLAB - 0.2, 0.6);
+    const groundD = topFront + 4 - ZB + 3;
+    const ground = new THREE.Mesh(plate(2 * OUTER + GAP + 9, groundD, 0.5, [1.2, 1.2, 1.2, 1.2], 0.14), clay(0xe8d6ce, 1));
+    ground.position.set(0.3, groundTop, ZB - 3 + groundD / 2);
     ground.castShadow = false;
     g.add(ground);
     this.frame = g;
@@ -196,9 +305,9 @@ export class House {
   /** Hide what sits over room i (the floor above, or the roof) so a camera above the ceiling can look in. */
   hideAbove(i, hidden) {
     const r = this.rooms[i];
-    const above = this.rooms.find((o) => o.slot.floor === r.slot.floor + 1 && o.slot.side === r.slot.side);
-    if (above) { above.shell.visible = !hidden; if (above.inst) above.inst.group.visible = !hidden; }
-    this.frame.traverse((o) => { if (o.userData.roof && r.slot.floor === FLOORS - 1) o.visible = !hidden; });
+    for (const o of this.rooms) if (o.slot.side === r.slot.side && o.slot.floor > r.slot.floor) { o.shell.visible = !hidden; if (o.inst) o.inst.group.visible = !hidden; }
+    for (const p of this.plates) if (p.userData.plate.side === r.slot.side && p.userData.plate.level > r.slot.floor) p.visible = !hidden;
+    this.frame.traverse((o) => { if (o.userData.roof) o.visible = !hidden; });
   }
 
   /** Hide a side wall of room i (its outer wall) so an orbiting camera can look in past it. */
@@ -230,8 +339,61 @@ export class House {
   }
 }
 
+// ------------------------------------------------------------ shapes
+/** A flat plate (slab, roof, ground) with its own radius per corner and a bevelled edge. Top at y = 0. */
+function plate(w, d, t, [rBL, rBR, rFR, rFL], bevel) {
+  const sh = new THREE.Shape();
+  const x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2;   // shape y is world z
+  sh.moveTo(x0 + rBL, z0);
+  sh.lineTo(x1 - rBR, z0); sh.absarc(x1 - rBR, z0 + rBR, rBR, -Math.PI / 2, 0, false);
+  sh.lineTo(x1, z1 - rFR); sh.absarc(x1 - rFR, z1 - rFR, rFR, 0, Math.PI / 2, false);
+  sh.lineTo(x0 + rFL, z1); sh.absarc(x0 + rFL, z1 - rFL, rFL, Math.PI / 2, Math.PI, false);
+  sh.lineTo(x0, z0 + rBL); sh.absarc(x0 + rBL, z0 + rBL, rBL, Math.PI, Math.PI * 1.5, false);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: t - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 16 });
+  geo.rotateX(Math.PI / 2);              // extrusion runs down -y, shape y becomes world z
+  geo.translate(0, -bevel, 0);           // top face at y = 0 (the bevel poked above it)
+  return geo;
+}
+
+/** A little balustrade along the front and outer end of a terrace, and a pot plant in its corner. */
+function railing(g, t, mat) {
+  const h = 0.95, post = (x, z) => { const p = cyl(0.025, 0.025, h, mat, 8); p.position.set(x, t.y + h / 2, z); p.castShadow = false; g.add(p); };
+  const rail = (len, x, z, ry) => { const m = rb(len, 0.07, 0.07, mat, 0.03); m.position.set(x, t.y + h, z); m.rotation.y = ry; m.castShadow = false; g.add(m); };
+  const n = Math.max(2, Math.round(Math.abs(t.x1 - t.x0) / 0.32));
+  for (let i = 0; i <= n; i++) post(t.x0 + (i / n) * (t.x1 - t.x0), t.zFront);
+  rail(Math.abs(t.x1 - t.x0) + 0.05, (t.x0 + t.x1) / 2, t.zFront, 0);
+  const m = Math.max(1, Math.round((t.zFront - t.zBack) / 0.32));
+  for (let i = 1; i < m; i++) post(t.x1, t.zBack + (i / m) * (t.zFront - t.zBack));
+  rail(t.zFront - t.zBack, t.x1, (t.zFront + t.zBack) / 2, Math.PI / 2);
+  const pot = cyl(0.17, 0.13, 0.3, clay(0xd9a07a, 0.9), 16); pot.position.set(t.x1 - t.side * 0.45, t.y + 0.15, t.zFront - 0.45); g.add(pot);
+  const bush = sphere(0.3, clay(0x6fa86a, 0.95), 16); bush.position.set(pot.position.x, t.y + 0.52, pot.position.z); bush.scale.y = 0.8; g.add(bush);
+}
+
+/** A plate with a half-round front edge (a bullnose roof), extruded along x. Top at y = 0, back at z = -d/2. */
+function beam(w, d, t) {
+  const r = t / 2, sh = new THREE.Shape();   // profile in (z, y)
+  sh.moveTo(-d / 2, 0); sh.lineTo(d / 2 - r, 0);
+  sh.absarc(d / 2 - r, -r, r, Math.PI / 2, -Math.PI / 2, true);
+  sh.lineTo(-d / 2, -t); sh.lineTo(-d / 2, 0);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2, curveSegments: 24 });
+  geo.rotateY(-Math.PI / 2);             // profile x → world z, the extrusion runs along -x
+  geo.translate(w / 2, -0.05, 0);        // centred on x, top face at y = 0 (the bevel poked above it)
+  return geo;
+}
+
 // ------------------------------------------------------------ surface maps
-let _plaster = null, _planks = null;
+let _plaster = null, _planks = null, _edge = null;
+/** A one-way fade, dark at the top edge, clear at the bottom: the corner shade strip. */
+function edgeTexture() {
+  if (_edge) return _edge;
+  const c = document.createElement('canvas'); c.width = 4; c.height = 64;
+  const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 4, 64);
+  _edge = new THREE.CanvasTexture(c);
+  return _edge;
+}
 function plaster() {
   if (_plaster) return _plaster;
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S;

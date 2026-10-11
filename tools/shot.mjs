@@ -16,6 +16,7 @@ const page = await browser.newPage({ viewport: { width: w, height: h } });
 page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
 page.on('console', (m) => { if (m.type() === 'error') console.error('CONSOLE', m.text()); });
 await page.goto(url && url !== '-' ? url : 'http://localhost:4173/', { waitUntil: 'load' });
+await page.addStyleTag({ content: '* { transition: none !important; animation: none !important; }' });   // software GL starves CSS transitions
 await page.waitForFunction(() => window.__portfolio?.house?.ready, null, { timeout: 120000 });   // every room builds up front
 await page.waitForTimeout(3000);
 await page.evaluate(({ progress, cam }) => {
