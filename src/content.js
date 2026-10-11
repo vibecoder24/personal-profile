@@ -114,13 +114,15 @@ export const toolkit = {
   ],
 };
 
+// The story, laid out like a resume: years, role, where, what. Newest first. Brackets = unverified.
 export const story = {
   title: 'How I got here',
   steps: [
-    { n: '01', title: 'Cypress Semiconductor', body: '[Engineer. Where the habit of reading the spec before the demo comes from.]' },
-    { n: '02', title: 'ISB', body: '[An MBA, and the switch from building things to deciding what gets built.]' },
-    { n: '03', title: 'Foyr', body: 'Co-founded a design tool for interiors and ran product for eight years, from the first floor plan to rendered rooms in the browser.' },
-    { n: '04', title: 'RealtyAI and Build10x', body: 'Zermit, an agent that files building permits; TripVault, a trip planner; and Build10x, where the next things get made.' },
+    { years: '2025 – now', role: 'Founder', org: 'Build10x', body: 'A small studio building AI products with and for other teams: Zermit, an agent that files residential building permits; TripVault, a group trip planner; script intelligence and storyboards for Eonverse; an open-source eval tool for agents.' },
+    { years: '2025 – 2026', role: 'Co-founder', org: 'RealtyAI', body: 'Zermit, from “I need a permit” to a filed application: a universal eligibility card, an over-the-counter engine and a 96-scenario regression harness over hand-curated California jurisdictions.' },
+    { years: '2015 – 2024', role: 'Co-founder, Head of Products', org: 'Foyr', body: 'Led product for Neo, a no-learning-curve 3D editor for interior designers: 2D plans, 3D modelling, a curated catalogue and a photoreal render in five minutes or less. Nasscom League winner.' },
+    { years: '[20xx – 20xx]', role: 'MBA', org: 'Indian School of Business', body: '[The switch from building things to deciding what gets built.]' },
+    { years: '[20xx – 20xx]', role: '[Engineer]', org: 'Cypress Semiconductor', body: '[Where the habit of reading the spec before the demo comes from.]' },
   ],
 };
 

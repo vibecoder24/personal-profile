@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { rooms, hero, toolkit, story, contact, profile } from './content.js';
+import { rooms, hero, story, contact, profile } from './content.js';
 import { easeInOutCubic } from './util.js';
 import { C } from './room.js';
 import { House, H, WALL_H, FLOORS, SLAB } from './house.js';
@@ -80,14 +80,11 @@ const clouds = [];
 // ----------------------------------------------------------------- copy
 document.getElementById('hero-title').textContent = hero.title;
 document.getElementById('hero-line').textContent = hero.line1;
-document.getElementById('hero-line2').textContent = hero.line2;
 document.getElementById('story-beat-1').textContent = hero.story.lines[0];
 document.getElementById('story-beat-2').textContent = hero.story.lines[1];
 document.getElementById('hero-cta').textContent = hero.cta;
-document.getElementById('toolkit-title').textContent = toolkit.title;
-document.getElementById('toolkit-rows').innerHTML = toolkit.groups.map((g) => `<div class="kit"><h3>${g.name}</h3><ul>${g.items.map((i) => `<li>${i}</li>`).join('')}</ul></div>`).join('');
 document.getElementById('story-title').textContent = story.title;
-document.getElementById('story-steps').innerHTML = story.steps.map((s) => `<li><h3>${s.title}</h3><p>${s.body}</p><span class="n">${s.n}</span></li>`).join('');
+document.getElementById('story-steps').innerHTML = story.steps.map((s) => `<li><span class="n">${s.years}</span><div><h3>${s.role}</h3><p class="org">${s.org}</p></div><p class="body">${s.body}</p></li>`).join('');
 document.getElementById('contact-title').textContent = contact.title;
 document.getElementById('contact-cards').innerHTML = contact.cards.map((c) => `<a href="${c.href}" target="_blank" rel="noopener"><span class="arrow">→</span><b>${c.label}</b><span>${c.sub}</span></a>`).join('');
 document.getElementById('foot-rooms').innerHTML = rooms.map((r, i) => `<li><a data-goto="${3 + i}">${r.label}</a></li>`).join('');
@@ -398,8 +395,8 @@ function frame() {
     // the scene is never quite still: a slow sway, like a hand-held long lens
     // the house turns slowly under the camera: the position circles the look point a few degrees either way, and bobs
     _p.subVectors(camPos, camLook);
-    const ang = Math.sin(t * 0.3) * 0.05, ca = Math.cos(ang), sa = Math.sin(ang);
-    camPos.set(camLook.x + _p.x * ca + _p.z * sa, camPos.y + Math.sin(t * 0.37 + 1) * 0.1, camLook.z - _p.x * sa + _p.z * ca);
+    const ang = Math.sin(t * 0.3) * 0.09, ca = Math.cos(ang), sa = Math.sin(ang);
+    camPos.set(camLook.x + _p.x * ca + _p.z * sa, camPos.y + Math.sin(t * 0.37 + 1) * 0.18, camLook.z - _p.x * sa + _p.z * ca);
     camera.position.copy(camPos);
     camera.lookAt(camLook);
   }
